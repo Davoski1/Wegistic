@@ -5,17 +5,26 @@ import BuyerView from './components/BuyerView';
 import LogisticsView from './components/LogisticsView';
 import InvestorView from './components/InvestorView';
 import { initialOrders, initialVault } from './services/mockData';
+import { NETWORKS, DEFAULT_NETWORK } from './config/networks';
 
 export default function App() {
   const [activeRole, setActiveRole] = useState('merchant');
+  const [currentNetwork, setCurrentNetwork] = useState(DEFAULT_NETWORK);
   const [orders, setOrders] = useState(initialOrders);
   const [vault, setVault] = useState(initialVault);
   const [merchantWallet, setMerchantWallet] = useState(null);
   const [buyerWallet, setBuyerWallet] = useState(null);
 
+  const activeNetConfig = NETWORKS[currentNetwork] || NETWORKS.solana;
+
   return (
     <div className="min-h-screen bg-white text-[#171717] flex flex-col font-sans">
-      <Navbar activeRole={activeRole} setActiveRole={setActiveRole} />
+      <Navbar
+        activeRole={activeRole}
+        setActiveRole={setActiveRole}
+        currentNetwork={currentNetwork}
+        setCurrentNetwork={setCurrentNetwork}
+      />
 
       <main className="flex-1 max-w-[1200px] w-full mx-auto px-6 py-8">
         {activeRole === 'merchant' && (
@@ -24,6 +33,7 @@ export default function App() {
             setOrders={setOrders}
             merchantWallet={merchantWallet}
             setMerchantWallet={setMerchantWallet}
+            currentNetwork={currentNetwork}
           />
         )}
         {activeRole === 'buyer' && (
@@ -32,24 +42,25 @@ export default function App() {
             setOrders={setOrders}
             buyerWallet={buyerWallet}
             setBuyerWallet={setBuyerWallet}
+            currentNetwork={currentNetwork}
           />
         )}
         {activeRole === 'logistics' && (
-          <LogisticsView vault={vault} setVault={setVault} orders={orders} />
+          <LogisticsView vault={vault} setVault={setVault} orders={orders} currentNetwork={currentNetwork} />
         )}
         {activeRole === 'investor' && (
-          <InvestorView vault={vault} setVault={setVault} />
+          <InvestorView vault={vault} setVault={setVault} currentNetwork={currentNetwork} />
         )}
       </main>
 
       <footer className="border-t border-[#E5E5E5] py-6 bg-[#F5F5F5]">
         <div className="max-w-[1200px] mx-auto px-6 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-[#737373]">
           <div>
-            <span className="font-bold text-[#171717]">Wegistics Protocol</span> &bull; Built on XRP Ledger Agentic Finance & DePIN RWA
+            <span className="font-bold text-[#171717]">Wegistics Protocol</span> &bull; Multi-Chain Physical Handover Escrows & DePIN RWA
           </div>
-          <div className="flex gap-4 font-mono text-[11px]">
-            <span>Network: XRPL Testnet</span>
-            <span className="text-[#10B981]">&bull; Consensus: 3.5s Finality</span>
+          <div className="flex gap-4 font-mono text-[11px] items-center">
+            <span>Network: <strong className="text-[#171717]">{activeNetConfig.name}</strong></span>
+            <span className="text-[#10B981]">&bull; Consensus: {activeNetConfig.consensusTime}</span>
           </div>
         </div>
       </footer>

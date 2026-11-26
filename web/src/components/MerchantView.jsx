@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { PlusCircle, QrCode, Copy, Check, ShieldCheck, ExternalLink, Zap } from 'lucide-react';
-import { xrplService } from '../services/xrplService';
+import { getChainService } from '../services/chainService';
+import { NETWORKS } from '../config/networks';
 
-export default function MerchantView({ orders, setOrders, merchantWallet, setMerchantWallet }) {
+export default function MerchantView({ orders, setOrders, merchantWallet, setMerchantWallet, currentNetwork = 'solana' }) {
   const [itemTitle, setItemTitle] = useState('');
   const [amountNgn, setAmountNgn] = useState('');
   const [buyerPhone, setBuyerPhone] = useState('');
@@ -12,13 +13,16 @@ export default function MerchantView({ orders, setOrders, merchantWallet, setMer
   const [manualSerial, setManualSerial] = useState('');
   const [isFundingWallet, setIsFundingWallet] = useState(false);
 
+  const netConfig = NETWORKS[currentNetwork] || NETWORKS.solana;
+
   const handleFundMerchantWallet = async () => {
     setIsFundingWallet(true);
     try {
-      const wallet = await xrplService.generateAndFundWallet();
+      const chainService = getChainService(currentNetwork);
+      const wallet = await chainService.generateAndFundWallet();
       setMerchantWallet(wallet);
     } catch (err) {
-      console.error('Faucet funding error:', err);
+      console.error('Merchant faucet funding error:', err);
     } finally {
       setIsFundingWallet(false);
     }
@@ -29,18 +33,26 @@ export default function MerchantView({ orders, setOrders, merchantWallet, setMer
     if (!itemTitle || !amountNgn) return;
 
     const ngn = parseFloat(amountNgn);
-    const xrpValue = (ngn / 1400).toFixed(1);
+    const cryptoVal = currentNetwork === 'solana'
+      ? (ngn / netConfig.fiatRate).toFixed(3)
+      : (ngn / netConfig.fiatRate).toFixed(1);
+
+    const deliveryFee = netConfig.defaultDeliveryFee;
 
     const newOrder = {
       id: `WEG-${Math.floor(1000 + Math.random() * 9000)}`,
+      network: currentNetwork,
       itemTitle,
       amountNgn: ngn,
-      amountXrp: parseFloat(xrpValue),
-      deliveryFeeXrp: 2.0,
+      cryptoAmount: parseFloat(cryptoVal),
+      cryptoSymbol: netConfig.currency,
+      amountXrp: parseFloat(cryptoVal), // Backwards compatibility
+      deliveryFeeCrypto: deliveryFee,
+      deliveryFeeXrp: deliveryFee,
       buyerPhone: buyerPhone || "+234 812 000 0000",
       buyerAddress: buyerAddress || "Lekki, Lagos",
       merchantName: "Lagos Merchant Hub",
-      merchantAddress: merchantWallet?.address || 'rPT1Sjq2YGrBMTttX4GZHjKu9DYfzbpAYe',
+      merchantAddress: merchantWallet?.address || netConfig.sampleAddress,
       riderName: "Pending Dispatch",
       sealLinked: false,
       sealSerial: null,
@@ -48,7 +60,8 @@ export default function MerchantView({ orders, setOrders, merchantWallet, setMer
       escrowTxHash: null,
       escrowSequence: null,
       finishTxHash: null,
-      vaultCollateralXrp: parseFloat(xrpValue) + 2.0,
+      vaultCollateralCrypto: parseFloat(cryptoVal) + deliveryFee,
+      vaultCollateralXrp: parseFloat(cryptoVal) + deliveryFee,
       etaMinutes: 25,
     };
 
@@ -60,7 +73,8 @@ export default function MerchantView({ orders, setOrders, merchantWallet, setMer
   };
 
   const handleLinkSeal = (orderId) => {
-    const serial = manualSerial || `SEAL-XRPL-${Math.floor(1000 + Math.random() * 9000)}`;
+    const prefix = currentNetwork === 'solana' ? 'SEAL-SOL' : 'SEAL-XRPL';
+    const serial = manualSerial || `${prefix}-${Math.floor(1000 + Math.random() * 9000)}`;
 
     setOrders(orders.map(o => {
       if (o.id === orderId) {
@@ -87,13 +101,18 @@ export default function MerchantView({ orders, setOrders, merchantWallet, setMer
   return (
     <div className="space-y-8">
       
-      {/* Hero Banner with Live XRPL Merchant Faucet Wallet */}
+      {/* Hero Banner with Multi-Chain Merchant Faucet Wallet */}
       <div className="bg-[#FAF7FF] border border-[#DDD6FE] rounded-2xl p-6">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#7006B7] bg-[#F3E8FF] px-2.5 py-1 rounded-full border border-[#DDD6FE]">
-              Merchant Portal
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#7006B7] bg-[#F3E8FF] px-2.5 py-1 rounded-full border border-[#DDD6FE]">
+                Merchant Portal
+              </span>
+              <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${netConfig.badgeColor}`}>
+                Active: {netConfig.name}
+              </span>
+            </div>
             <h1 className="text-2xl font-bold text-[#171717] mt-2">Zero-Risk Pay on Delivery Escrow</h1>
             <p className="text-sm text-[#737373] mt-1 max-w-xl">
               Create instant payment links for WhatsApp & Instagram buyers. Package items with tamper-evident seals and get underwritten by DePIN liquidity vaults.
@@ -104,10 +123,12 @@ export default function MerchantView({ orders, setOrders, merchantWallet, setMer
             <span className="text-[11px] font-semibold text-[#737373] block">Merchant Settlement Wallet</span>
             {merchantWallet ? (
               <div>
-                <span className="text-xs font-mono font-bold text-[#7006B7]">
+                <span className="text-xs font-mono font-bold text-[#7006B7] block truncate max-w-[200px]" title={merchantWallet.address}>
                   {merchantWallet.address.substring(0, 8)}...{merchantWallet.address.substring(merchantWallet.address.length - 6)}
                 </span>
-                <div className="text-[11px] text-[#10B981] font-semibold">{merchantWallet.balance} XRP (Testnet)</div>
+                <div className="text-[11px] text-[#10B981] font-semibold">
+                  {merchantWallet.balance} {merchantWallet.network === 'solana' ? 'SOL' : netConfig.currency}
+                </div>
               </div>
             ) : (
               <button
@@ -116,7 +137,7 @@ export default function MerchantView({ orders, setOrders, merchantWallet, setMer
                 className="mt-1 bg-[#7006B7] hover:bg-[#8F0CD1] text-white text-[11px] font-semibold px-2.5 py-1 rounded-md flex items-center gap-1.5 ml-auto transition-all"
               >
                 <Zap className="w-3.5 h-3.5" />
-                {isFundingWallet ? 'Funding from Faucet...' : 'Connect Testnet Wallet'}
+                {isFundingWallet ? 'Funding from Faucet...' : `Connect ${netConfig.currency} Wallet`}
               </button>
             )}
           </div>
@@ -157,7 +178,7 @@ export default function MerchantView({ orders, setOrders, merchantWallet, setMer
               />
               {amountNgn && (
                 <span className="text-[11px] text-[#7006B7] font-medium mt-1 block">
-                  &asymp; {(amountNgn / 1400).toFixed(1)} XRP on XRPL
+                  &asymp; {currentNetwork === 'solana' ? (amountNgn / netConfig.fiatRate).toFixed(3) : (amountNgn / netConfig.fiatRate).toFixed(1)} {netConfig.currency} on {netConfig.name}
                 </span>
               )}
             </div>
@@ -201,115 +222,126 @@ export default function MerchantView({ orders, setOrders, merchantWallet, setMer
           </div>
 
           <div className="space-y-3">
-            {orders.map((order) => (
-              <div
-                key={order.id}
-                className="bg-white border border-[#E5E5E5] rounded-xl p-5 hover:border-[#DDD6FE] transition-all"
-              >
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-3">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-[#171717]">{order.itemTitle}</span>
-                      <span className="font-mono text-xs text-[#737373]">({order.id})</span>
+            {orders.map((order) => {
+              const orderNet = NETWORKS[order.network || currentNetwork] || netConfig;
+              const displayCrypto = order.cryptoAmount !== undefined ? order.cryptoAmount : order.amountXrp;
+              const displaySymbol = order.cryptoSymbol || orderNet.currency;
+
+              return (
+                <div
+                  key={order.id}
+                  className="bg-white border border-[#E5E5E5] rounded-xl p-5 hover:border-[#DDD6FE] transition-all"
+                >
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-bold text-[#171717]">{order.itemTitle}</span>
+                        <span className="font-mono text-xs text-[#737373]">({order.id})</span>
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${orderNet.badgeColor}`}>
+                          {orderNet.name}
+                        </span>
+                      </div>
+                      <div className="text-xs text-[#737373] mt-0.5">
+                        ₦{order.amountNgn.toLocaleString()} &bull; {displayCrypto} {displaySymbol}
+                      </div>
                     </div>
-                    <div className="text-xs text-[#737373] mt-0.5">
-                      ₦{order.amountNgn.toLocaleString()} &bull; {order.amountXrp} XRP
+
+                    {/* Status Pill */}
+                    <span className={`px-2.5 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider ${
+                      order.status === 'SETTLED'
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        : order.status === 'ESCROW_LOCKED' || order.status === 'IN_TRANSIT'
+                        ? 'bg-[#F3E8FF] text-[#7006B7] border border-[#DDD6FE]'
+                        : 'bg-amber-50 text-amber-700 border border-amber-200'
+                    }`}>
+                      {order.status.replace('_', ' ')}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-[#737373] border-t border-[#E5E5E5] pt-3 mb-4">
+                    <div>
+                      <span className="font-semibold text-[#171717]">Destination:</span> {order.buyerAddress}
+                    </div>
+                    <div>
+                      <span className="font-semibold text-[#171717]">Rider:</span> {order.riderName}
                     </div>
                   </div>
 
-                  {/* Status Pill */}
-                  <span className={`px-2.5 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider ${
-                    order.status === 'SETTLED'
-                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                      : order.status === 'ESCROW_LOCKED' || order.status === 'IN_TRANSIT'
-                      ? 'bg-[#F3E8FF] text-[#7006B7] border border-[#DDD6FE]'
-                      : 'bg-amber-50 text-amber-700 border border-amber-200'
-                  }`}>
-                    {order.status.replace('_', ' ')}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-[#737373] border-t border-[#E5E5E5] pt-3 mb-4">
-                  <div>
-                    <span className="font-semibold text-[#171717]">Destination:</span> {order.buyerAddress}
-                  </div>
-                  <div>
-                    <span className="font-semibold text-[#171717]">Rider:</span> {order.riderName}
-                  </div>
-                </div>
-
-                {/* Step 2: Seal Linking & Action Controls */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                  {!order.sealLinked ? (
-                    <div className="flex items-center gap-2 w-full sm:w-auto">
-                      {linkingSealId === order.id ? (
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="text"
-                            placeholder="Enter Seal Serial"
-                            value={manualSerial}
-                            onChange={(e) => setManualSerial(e.target.value)}
-                            className="bg-[#F5F5F5] border border-[#E5E5E5] px-2 py-1 rounded text-xs"
-                          />
+                  {/* Step 2: Seal Linking & Action Controls */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                    {!order.sealLinked ? (
+                      <div className="flex items-center gap-2 w-full sm:w-auto">
+                        {linkingSealId === order.id ? (
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="text"
+                              placeholder="Enter Seal Serial"
+                              value={manualSerial}
+                              onChange={(e) => setManualSerial(e.target.value)}
+                              className="bg-[#F5F5F5] border border-[#E5E5E5] px-2 py-1 rounded text-xs"
+                            />
+                            <button
+                              onClick={() => handleLinkSeal(order.id)}
+                              className="bg-[#7006B7] text-white px-3 py-1 rounded text-xs font-semibold"
+                            >
+                              Save Seal
+                            </button>
+                          </div>
+                        ) : (
                           <button
-                            onClick={() => handleLinkSeal(order.id)}
-                            className="bg-[#7006B7] text-white px-3 py-1 rounded text-xs font-semibold"
+                            onClick={() => setLinkingSealId(order.id)}
+                            className="text-xs font-semibold text-[#7006B7] bg-[#F3E8FF] hover:bg-[#DDD6FE] px-3 py-1.5 rounded-lg border border-[#DDD6FE] flex items-center gap-1.5 transition-all"
                           >
-                            Save Seal
+                            <QrCode className="w-4 h-4" />
+                            Step 2: Link Tamper Seal
                           </button>
-                        </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2 text-xs text-[#10B981] font-semibold">
+                        <ShieldCheck className="w-4 h-4" />
+                        Seal Linked: <span className="font-mono text-[#171717]">{order.sealSerial}</span>
+                      </div>
+                    )}
+
+                    {/* Copy Link to WhatsApp */}
+                    <button
+                      onClick={() => copyCheckoutLink(order.id)}
+                      className="text-xs font-semibold text-[#171717] bg-[#F5F5F5] hover:bg-[#E5E5E5] px-3 py-1.5 rounded-lg border border-[#E5E5E5] flex items-center gap-1.5 transition-all ml-auto"
+                    >
+                      {copiedId === order.id ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-[#10B981]" />
+                          Link Copied!
+                        </>
                       ) : (
-                        <button
-                          onClick={() => setLinkingSealId(order.id)}
-                          className="text-xs font-semibold text-[#7006B7] bg-[#F3E8FF] hover:bg-[#DDD6FE] px-3 py-1.5 rounded-lg border border-[#DDD6FE] flex items-center gap-1.5 transition-all"
-                        >
-                          <QrCode className="w-4 h-4" />
-                          Step 2: Link Tamper Seal
-                        </button>
+                        <>
+                          <Copy className="w-3.5 h-3.5" />
+                          Copy Link for Buyer
+                        </>
                       )}
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2 text-xs text-[#10B981] font-semibold">
-                      <ShieldCheck className="w-4 h-4" />
-                      Seal Linked: <span className="font-mono text-[#171717]">{order.sealSerial}</span>
+                    </button>
+                  </div>
+
+                  {order.escrowTxHash && (
+                    <div className="mt-3 bg-[#FAF7FF] p-2 rounded text-[11px] font-mono text-[#7006B7] flex justify-between items-center">
+                      <a
+                        href={orderNet.explorerTxUrl(order.escrowTxHash)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="hover:underline flex items-center gap-1"
+                      >
+                        {orderNet.currency} Escrow Hash: {order.escrowTxHash.substring(0, 16)}...
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                      <span className="text-[10px] text-[#737373]">
+                        Vault Underwritten: {displayCrypto} {displaySymbol}
+                      </span>
                     </div>
                   )}
-
-                  {/* Copy Link to WhatsApp */}
-                  <button
-                    onClick={() => copyCheckoutLink(order.id)}
-                    className="text-xs font-semibold text-[#171717] bg-[#F5F5F5] hover:bg-[#E5E5E5] px-3 py-1.5 rounded-lg border border-[#E5E5E5] flex items-center gap-1.5 transition-all ml-auto"
-                  >
-                    {copiedId === order.id ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-[#10B981]" />
-                        Link Copied!
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        Copy Link for Buyer
-                      </>
-                    )}
-                  </button>
                 </div>
-
-                {order.escrowTxHash && (
-                  <div className="mt-3 bg-[#FAF7FF] p-2 rounded text-[11px] font-mono text-[#7006B7] flex justify-between items-center">
-                    <a
-                      href={`https://testnet.xrpl.org/transactions/${order.escrowTxHash}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="hover:underline flex items-center gap-1"
-                    >
-                      XRPL Hash: {order.escrowTxHash.substring(0, 16)}...
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                    <span className="text-[10px] text-[#737373]">Vault Underwritten: {order.vaultCollateralXrp} XRP</span>
-                  </div>
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
