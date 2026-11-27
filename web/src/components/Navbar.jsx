@@ -18,10 +18,11 @@ export default function Navbar({ activeRole, setActiveRole, currentNetwork, setC
       <div className="max-w-[1200px] mx-auto px-6 h-16 flex items-center justify-between gap-4">
         
         {/* Brand Group */}
-        <div className="flex items-center gap-3">
-          <span className="font-wordmark text-3xl tracking-wider text-[#7006B7]">TELXI</span>
-          <div className="h-5 w-[1px] bg-[#E5E5E5]" />
-          <span className="text-xs font-bold uppercase tracking-widest text-[#171717]">
+        <div className="flex items-center gap-2.5">
+          <img src="./logo.png" alt="Telxi Logo" className="w-7 h-7 object-contain" />
+          <span className="font-wordmark text-2xl tracking-widest text-[#171717] leading-none mt-0.5">TELXI</span>
+          <div className="h-4 w-[1px] bg-[#E5E5E5] mx-0.5" />
+          <span className="text-xs font-bold uppercase tracking-widest text-[#7006B7]">
             WEGISTICS
           </span>
           <span className={`hidden lg:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${netConfig.badgeColor}`}>
