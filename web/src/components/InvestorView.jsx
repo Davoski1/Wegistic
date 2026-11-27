@@ -1,8 +1,13 @@
 import React, { useState } from 'react';
 import { DollarSign, TrendingUp, ShieldCheck, PieChart, ArrowUpRight, ArrowDownLeft, Lock, Award, CheckCircle2 } from 'lucide-react';
+import { NETWORKS } from '../config/networks';
 
-export default function InvestorView({ vault, setVault }) {
-  const [investorBalance, setInvestorBalance] = useState(1500); // User's personal staked XRP
+export default function InvestorView({ vault, setVault, currentNetwork = 'solana' }) {
+  const isSol = currentNetwork === 'solana';
+  const netConfig = NETWORKS[currentNetwork] || NETWORKS.solana;
+  const currency = netConfig.currency;
+
+  const [investorBalance, setInvestorBalance] = useState(isSol ? 15.0 : 1500);
   const [stakeInput, setStakeInput] = useState('');
   const [withdrawInput, setWithdrawInput] = useState('');
   const [selectedFleet, setSelectedFleet] = useState('ALL');
@@ -50,10 +55,10 @@ export default function InvestorView({ vault, setVault }) {
     setInvestorBalance(prev => prev + amount);
     setVault(prev => ({
       ...prev,
-      totalStakedXrp: prev.totalStakedXrp + amount,
-      availableFloatXrp: prev.availableFloatXrp + amount,
+      totalStakedXrp: prev.totalStakedXrp + (isSol ? amount * 100 : amount),
+      availableFloatXrp: prev.availableFloatXrp + (isSol ? amount * 100 : amount),
     }));
-    setActionSuccess(`Successfully staked ${amount} XRP into Senior Underwriting Tranche`);
+    setActionSuccess(`Successfully staked ${amount} ${currency} into Senior Underwriting Tranche`);
     setStakeInput('');
     setTimeout(() => setActionSuccess(null), 3000);
   };
@@ -66,16 +71,17 @@ export default function InvestorView({ vault, setVault }) {
     setInvestorBalance(prev => prev - amount);
     setVault(prev => ({
       ...prev,
-      totalStakedXrp: prev.totalStakedXrp - amount,
-      availableFloatXrp: prev.availableFloatXrp - amount,
+      totalStakedXrp: prev.totalStakedXrp - (isSol ? amount * 100 : amount),
+      availableFloatXrp: prev.availableFloatXrp - (isSol ? amount * 100 : amount),
     }));
-    setActionSuccess(`Withdrew ${amount} XRP back to XRPL Wallet`);
+    setActionSuccess(`Withdrew ${amount} ${currency} back to your wallet`);
     setWithdrawInput('');
     setTimeout(() => setActionSuccess(null), 3000);
   };
 
-  const estimatedDailyYield = ((investorBalance * 0.184) / 365).toFixed(2);
-  const estimatedMonthlyYield = ((investorBalance * 0.184) / 12).toFixed(1);
+  const estimatedDailyYield = ((investorBalance * 0.184) / 365).toFixed(isSol ? 4 : 2);
+  const estimatedMonthlyYield = ((investorBalance * 0.184) / 12).toFixed(isSol ? 3 : 1);
+  const estimatedUsd = isSol ? (investorBalance * 180).toFixed(2) : (investorBalance * 1.4).toFixed(2);
 
   return (
     <div className="space-y-8">
@@ -84,12 +90,17 @@ export default function InvestorView({ vault, setVault }) {
       <div className="bg-[#FAF7FF] border border-[#DDD6FE] rounded-2xl p-6">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#7006B7] bg-[#F3E8FF] px-2.5 py-1 rounded-full border border-[#DDD6FE]">
-              DePIN RWA Capital Market
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#7006B7] bg-[#F3E8FF] px-2.5 py-1 rounded-full border border-[#DDD6FE]">
+                DePIN RWA Capital Market
+              </span>
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${netConfig.badgeColor}`}>
+                Active: {netConfig.name}
+              </span>
+            </div>
             <h1 className="text-2xl font-bold text-[#171717] mt-2">Institutional & Retail Underwriting Portal</h1>
             <p className="text-sm text-[#737373] mt-1 max-w-xl">
-              Provide short-duration revolving liquidity to collateralize high-velocity e-commerce logistics across Africa. Earn continuous yield from escrow protocol take-rates with first-loss protection.
+              Provide short-duration revolving liquidity in {currency} to collateralize high-velocity e-commerce logistics across Africa. Earn continuous yield from escrow protocol take-rates with first-loss protection.
             </p>
           </div>
           <div className="text-right">
@@ -108,8 +119,8 @@ export default function InvestorView({ vault, setVault }) {
             <span className="text-xs font-semibold uppercase">Your Staked Capital</span>
             <Lock className="w-4 h-4 text-[#7006B7]" />
           </div>
-          <div className="text-2xl font-bold text-[#171717]">{investorBalance.toLocaleString()} XRP</div>
-          <div className="text-[11px] text-[#737373] mt-1">&asymp; ${(investorBalance * 1.4).toFixed(2)} USD value</div>
+          <div className="text-2xl font-bold text-[#171717]">{investorBalance.toLocaleString()} {currency}</div>
+          <div className="text-[11px] text-[#737373] mt-1">&asymp; ${estimatedUsd} USD value</div>
         </div>
 
         <div className="bg-white border border-[#E5E5E5] rounded-xl p-5 shadow-sm">
@@ -117,8 +128,8 @@ export default function InvestorView({ vault, setVault }) {
             <span className="text-xs font-semibold uppercase">Est. Monthly Earnings</span>
             <TrendingUp className="w-4 h-4 text-[#10B981]" />
           </div>
-          <div className="text-2xl font-bold text-[#10B981]">+{estimatedMonthlyYield} XRP</div>
-          <div className="text-[11px] text-emerald-600 mt-1">&asymp; {estimatedDailyYield} XRP / day compounding</div>
+          <div className="text-2xl font-bold text-[#10B981]">+{estimatedMonthlyYield} {currency}</div>
+          <div className="text-[11px] text-emerald-600 mt-1">&asymp; {estimatedDailyYield} {currency} / day compounding</div>
         </div>
 
         <div className="bg-white border border-[#E5E5E5] rounded-xl p-5 shadow-sm">
@@ -155,14 +166,15 @@ export default function InvestorView({ vault, setVault }) {
         <div className="lg:col-span-1 bg-[#F5F5F5] border border-[#E5E5E5] rounded-xl p-6 h-fit space-y-6">
           
           <div>
-            <h2 className="text-base font-bold text-[#171717] mb-1">Deposit / Stake XRP</h2>
+            <h2 className="text-base font-bold text-[#171717] mb-1">Deposit / Stake {currency}</h2>
             <p className="text-xs text-[#737373] mb-3">
               Allocate funds to underwrite in-transit parcels and earn fractional escrow take-rates.
             </p>
             <form onSubmit={handleDeposit} className="space-y-3">
               <input
                 type="number"
-                placeholder="Amount in XRP"
+                step="any"
+                placeholder={isSol ? "Amount in SOL" : "Amount in XRP"}
                 value={stakeInput}
                 onChange={(e) => setStakeInput(e.target.value)}
                 className="w-full bg-white border border-[#E5E5E5] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#7006B7]"
@@ -179,14 +191,15 @@ export default function InvestorView({ vault, setVault }) {
           </div>
 
           <div className="border-t border-[#E5E5E5] pt-5">
-            <h2 className="text-base font-bold text-[#171717] mb-1">Withdraw Unlocked Liquidity</h2>
+            <h2 className="text-base font-bold text-[#171717] mb-1">Withdraw Capital</h2>
             <p className="text-xs text-[#737373] mb-3">
-              Available to withdraw instantly as deliveries complete and collateral unlocks.
+              Instant redemption from unallocated liquidity float.
             </p>
             <form onSubmit={handleWithdraw} className="space-y-3">
               <input
                 type="number"
-                placeholder="Amount in XRP"
+                step="any"
+                placeholder={`Available: ${investorBalance} ${currency}`}
                 value={withdrawInput}
                 onChange={(e) => setWithdrawInput(e.target.value)}
                 className="w-full bg-white border border-[#E5E5E5] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#7006B7]"
@@ -194,7 +207,7 @@ export default function InvestorView({ vault, setVault }) {
               />
               <button
                 type="submit"
-                className="w-full bg-white hover:bg-[#E5E5E5] text-[#171717] border border-[#E5E5E5] py-2.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
+                className="w-full bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 py-2.5 rounded-lg text-xs font-semibold transition-all shadow-sm flex items-center justify-center gap-1.5"
               >
                 <ArrowDownLeft className="w-4 h-4" />
                 Withdraw to Wallet
@@ -202,20 +215,13 @@ export default function InvestorView({ vault, setVault }) {
             </form>
           </div>
 
-          <div className="bg-[#FAF7FF] border border-[#DDD6FE] p-3 rounded-lg text-[11px] text-[#737373] space-y-1">
-            <div className="font-semibold text-[#7006B7]">DePIN Vault Mechanics:</div>
-            <div>&bull; Instant settlement via XRPL native escrows.</div>
-            <div>&bull; Logistics firms deposit Tier-1 First-Loss buffer.</div>
-            <div>&bull; Investor principal is zero-touch from AI agent.</div>
-          </div>
-
         </div>
 
-        {/* Vetted Fleets Underwriting Directory */}
+        {/* Fleet Performance & Allocation Matrix */}
         <div className="lg:col-span-2 space-y-4">
           <div className="flex justify-between items-center">
-            <h2 className="text-base font-bold text-[#171717]">Vetted Logistics Fleets Available for Allocation</h2>
-            <span className="text-xs text-[#737373]">Live XRPL Telemetry Verified</span>
+            <h2 className="text-base font-bold text-[#171717]">Vetted Logistics Fleets Portfolio</h2>
+            <span className="text-xs text-[#737373]">Live GPS Telemetry Insured</span>
           </div>
 
           <div className="space-y-3">
@@ -230,49 +236,35 @@ export default function InvestorView({ vault, setVault }) {
                       <span className="text-sm font-bold text-[#171717]">{fleet.name}</span>
                       <span className="font-mono text-xs text-[#737373]">({fleet.id})</span>
                     </div>
-                    <div className="text-xs text-[#737373] mt-0.5">
-                      {fleet.activeRiders} Active Motorcycle Couriers &bull; {fleet.utilizationRate} Vault Utilization
-                    </div>
+                    <span className="text-xs text-purple-700 font-semibold">{fleet.riskTier}</span>
                   </div>
-
                   <div className="text-right">
-                    <span className="text-sm font-bold text-[#10B981] font-mono">{fleet.projectedApy} APY</span>
-                    <div className="text-[10px] text-[#737373]">{fleet.riskTier}</div>
+                    <span className="text-xs text-[#737373]">Projected APY</span>
+                    <div className="text-base font-bold text-[#10B981] font-mono">{fleet.projectedApy}</div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 bg-[#F5F5F5] rounded-lg p-3 text-xs border border-[#E5E5E5] mb-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs text-[#737373] border-t border-[#E5E5E5] pt-3">
                   <div>
-                    <span className="text-[#737373] block text-[10px] uppercase font-semibold">Delivery Success</span>
-                    <span className="font-bold text-[#171717]">{fleet.successRate}</span>
+                    <span className="font-semibold text-[#171717]">Fleet Couriers:</span> {fleet.activeRiders} Active
                   </div>
                   <div>
-                    <span className="text-[#737373] block text-[10px] uppercase font-semibold">First-Loss Cushion</span>
-                    <span className="font-bold text-[#7006B7]">{fleet.firstLossProtection}</span>
+                    <span className="font-semibold text-[#171717]">Success Rate:</span> {fleet.successRate}
                   </div>
                   <div>
-                    <span className="text-[#737373] block text-[10px] uppercase font-semibold">Payout Interval</span>
-                    <span className="font-bold text-[#171717]">Per-Scan (Real-Time)</span>
+                    <span className="font-semibold text-[#171717]">First-Loss:</span> {fleet.firstLossProtection}
                   </div>
                 </div>
-
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-[11px] text-[#737373]">
-                    Underwritten via <strong className="text-[#7006B7]">Wegistics Revolving Escrow Protocol</strong>
-                  </span>
-                  <button
-                    onClick={() => {
-                      setStakeInput('250');
-                      window.scrollTo({ top: 300, behavior: 'smooth' });
-                    }}
-                    className="text-xs font-semibold text-[#7006B7] bg-[#F3E8FF] hover:bg-[#DDD6FE] px-3 py-1.5 rounded-lg border border-[#DDD6FE] transition-all"
-                  >
-                    Allocate to this Fleet
-                  </button>
-                </div>
-
               </div>
             ))}
+          </div>
+
+          <div className="bg-[#FAF7FF] border border-[#DDD6FE] rounded-xl p-4 text-xs text-[#737373] flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-[#7006B7]" />
+              <span>Senior Capital is protected by logistics fleet 25% first-loss stake.</span>
+            </div>
+            <span className="font-semibold text-[#7006B7]">DePIN Secured</span>
           </div>
         </div>
 
