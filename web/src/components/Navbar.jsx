@@ -8,6 +8,7 @@ export default function Navbar({ activeRole, setActiveRole, currentNetwork, setC
     { id: 'buyer', label: '2. Buyer' },
     { id: 'logistics', label: '3. Logistics Fleet' },
     { id: 'investor', label: '4. Investor (DePIN Yield)' },
+    { id: 'ramp', label: '5. Bank Off-Ramp (₦)' },
   ];
 
   const netConfig = NETWORKS[currentNetwork] || NETWORKS.solana;

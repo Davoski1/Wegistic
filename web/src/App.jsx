@@ -4,6 +4,7 @@ import MerchantView from './components/MerchantView';
 import BuyerView from './components/BuyerView';
 import LogisticsView from './components/LogisticsView';
 import InvestorView from './components/InvestorView';
+import RampView from './components/RampView';
 import { initialOrders, initialVault } from './services/mockData';
 import { NETWORKS, DEFAULT_NETWORK } from './config/networks';
 
@@ -104,6 +105,9 @@ export default function App() {
         )}
         {activeRole === 'investor' && (
           <InvestorView vault={vault} setVault={setVault} currentNetwork={currentNetwork} />
+        )}
+        {activeRole === 'ramp' && (
+          <RampView currentNetwork={currentNetwork} merchantWallet={merchantWallet} />
         )}
       </main>
 
