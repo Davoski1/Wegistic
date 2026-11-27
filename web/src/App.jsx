@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Navbar from './components/Navbar';
 import MerchantView from './components/MerchantView';
 import BuyerView from './components/BuyerView';
@@ -9,11 +9,65 @@ import { NETWORKS, DEFAULT_NETWORK } from './config/networks';
 
 export default function App() {
   const [activeRole, setActiveRole] = useState('merchant');
-  const [currentNetwork, setCurrentNetwork] = useState(DEFAULT_NETWORK);
-  const [orders, setOrders] = useState(initialOrders);
+  
+  const [currentNetwork, setCurrentNetwork] = useState(() => {
+    return localStorage.getItem('wegistics_network') || DEFAULT_NETWORK;
+  });
+
+  const [orders, setOrders] = useState(() => {
+    try {
+      const saved = localStorage.getItem('wegistics_orders');
+      return saved ? JSON.parse(saved) : initialOrders;
+    } catch {
+      return initialOrders;
+    }
+  });
+
   const [vault, setVault] = useState(initialVault);
-  const [merchantWallet, setMerchantWallet] = useState(null);
-  const [buyerWallet, setBuyerWallet] = useState(null);
+
+  const [merchantWallet, setMerchantWallet] = useState(() => {
+    try {
+      const saved = localStorage.getItem('wegistics_merchant_wallet');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const [buyerWallet, setBuyerWallet] = useState(() => {
+    try {
+      const saved = localStorage.getItem('wegistics_buyer_wallet');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem('wegistics_network', currentNetwork);
+  }, [currentNetwork]);
+
+  useEffect(() => {
+    localStorage.setItem('wegistics_orders', JSON.stringify(orders));
+  }, [orders]);
+
+  useEffect(() => {
+    if (merchantWallet) {
+      const { address, balance, network } = merchantWallet;
+      localStorage.setItem('wegistics_merchant_wallet', JSON.stringify({ address, balance, network }));
+    } else {
+      localStorage.removeItem('wegistics_merchant_wallet');
+    }
+  }, [merchantWallet]);
+
+  useEffect(() => {
+    if (buyerWallet) {
+      const { address, balance, network } = buyerWallet;
+      localStorage.setItem('wegistics_buyer_wallet', JSON.stringify({ address, balance, network }));
+    } else {
+      localStorage.removeItem('wegistics_buyer_wallet');
+    }
+  }, [buyerWallet]);
 
   const activeNetConfig = NETWORKS[currentNetwork] || NETWORKS.solana;
 

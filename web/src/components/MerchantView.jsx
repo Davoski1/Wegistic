@@ -126,8 +126,16 @@ export default function MerchantView({ orders, setOrders, merchantWallet, setMer
                 <span className="text-xs font-mono font-bold text-[#7006B7] block truncate max-w-[200px]" title={merchantWallet.address}>
                   {merchantWallet.address.substring(0, 8)}...{merchantWallet.address.substring(merchantWallet.address.length - 6)}
                 </span>
-                <div className="text-[11px] text-[#10B981] font-semibold">
-                  {merchantWallet.balance} {merchantWallet.network === 'solana' ? 'SOL' : netConfig.currency}
+                <div className="flex items-center justify-end gap-2 mt-0.5">
+                  <span className="text-[11px] text-[#10B981] font-semibold">
+                    {merchantWallet.balance} {merchantWallet.network === 'solana' ? 'SOL' : netConfig.currency}
+                  </span>
+                  <button
+                    onClick={() => setMerchantWallet(null)}
+                    className="text-[10px] text-[#737373] hover:text-rose-600 underline"
+                  >
+                    Disconnect
+                  </button>
                 </div>
               </div>
             ) : (
