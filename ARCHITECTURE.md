@@ -1,7 +1,7 @@
 # Wegistics Architecture
 
 **Status:** Current-state assessment and proposed target architecture  
-**Assessment date:** 2026-11-27  
+**Assessment date:** 2026-11-29
 **Maturity:** The current repository is an interactive prototype. The target architecture below is a design proposal, not a deployed system.
 
 ## 1. Architecture goals
@@ -24,7 +24,7 @@ flowchart LR
     Mock["Mock order, vault, fleet, ramp data"]
     Solana["Solana adapter (disabled)"]
     XRPL["XRPL adapter (non-MVP / disabled)"]
-    SolanaDevnet["Solana Devnet (no escrow program deployed)"]
+    SolanaDevnet["Solana Devnet (program deployed; config uninitialized)"]
     Soroban["Soroban contract draft"]
     Hook["XRPL Hooks C draft"]
     Pages["GitHub Pages build/deploy"]
@@ -47,14 +47,14 @@ flowchart LR
 - `xrplService.js` is non-MVP and disabled. It cannot prepare or submit transactions.
 - Buyer fund/release controls remain disabled; no frontend path advances an order to a financially meaningful state.
 - Logistics and investor balances, yield, fleet performance, and ramp activity remain in-memory demo behavior. They are not connected to a vault or a fiat provider.
-- An initial Anchor escrow draft exists, but it has not produced a verified SBF build or IDL and is not deployed to Devnet.
-- The draft still needs cryptographic receipt verification, an allowlisted Devnet USDC mint, independent arbiter configuration, and executable program tests.
+- We built and deployed the Anchor escrow program to Devnet at `Hb3nnddWaVAnNF8PPN3xsSNTN8pn9nS9qURg3qMsqU2e`; its on-chain binary hash matches our local artifact, and the generated IDL matches the program ID.
+- We implemented on-chain receipt verification, the Devnet USDC mint restriction, and 2-of-3 arbiter logic. We have not initialized the one-time arbiter configuration, and executable contract tests and end-to-end Devnet flows remain outstanding.
 - The API provides an initial PostgreSQL/Clerk foundation; wallet ownership challenges and finalized-chain reconciliation are not implemented.
 - The web application still uses illustrative orders and disabled escrow actions. The deployment workflow builds the static frontend only; it does not build, test, or deploy contracts or the API.
 
 ### Stage 1 Implementation Status
 
-Stage 1 is incomplete. An initial Anchor escrow draft, PostgreSQL schema/API foundation, Clerk sign-in, and local proof-encoder tests exist. No escrow program or IDL has been verified as built or deployed. Wallet ownership verification, finalized-chain reconciliation, end-to-end program tests, and frontend wallet/escrow integration remain outstanding. The UI continues to label sample orders and disables all settlement controls.
+Stage 1 is incomplete. We have a verified SBF build, generated IDL, and Devnet deployment, but have not initialized the program configuration. We have also built the PostgreSQL schema/API foundation, Clerk sign-in, and local proof-encoder tests. Wallet ownership verification, finalized-chain reconciliation, executable contract tests, arbiter configuration, and end-to-end wallet/escrow integration remain on our roadmap. Our UI still labels sample orders and does not yet provide a verified settlement flow.
 
 ## 3. Proposed production topology
 
