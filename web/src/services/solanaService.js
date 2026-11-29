@@ -12,7 +12,7 @@ import {
   getAssociatedTokenAddressSync,
   TOKEN_PROGRAM_ID,
 } from '@solana/spl-token';
-import escrowIdl from '../../../contracts/wegistics_escrow/target/idl/wegistics_escrow.json';
+import escrowIdl from '../../../contracts/wegistics_escrow/idl/wegistics_escrow.json';
 import { createDeliveryReceiptMessage, signDeliveryReceipt } from './proof.js';
 
 export const PROGRAM_ID = new PublicKey(escrowIdl.address);
