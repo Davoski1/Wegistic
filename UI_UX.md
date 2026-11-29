@@ -21,22 +21,22 @@ Help a buyer and merchant understand the exact order, payment state, delivery pr
 
 ### Progress present
 
-- Five role-oriented screens are reachable from the shared navigation.
+- Five role-oriented screens are reachable from the shared navigation; Logistics, Investor, and Fiat Ramp are explicitly labeled demo views.
 - Merchant and buyer flows describe the basic order, escrow, and handover concepts.
 - Responsive layout primitives and a consistent purple/neutral visual vocabulary are used.
-- Order states, transaction links, and wallet connection affordances appear in the UI.
+- Order states and transaction links are represented in the UI; buyer escrow controls are now disabled rather than implying a wallet or transaction flow exists.
 - The existing [Styleguide.md](./Styleguide.md) defines color, typography, spacing, and component guidance.
 
 ### Gaps confirmed in the current screens
 
-- Navigation exposes merchant, buyer, logistics, investor, and bank-ramp views without distinguishing demo surfaces from operational features.
-- Merchant links encode an order query, but the app does not load that query as a selected checkout order. Order data is stored in the creating browser.
-- Buyer lock/release error paths still move the display to an apparently successful state with generated hashes.
-- The buyer's "Scan Physical Seal QR" control is an action button, not an integrated camera scanner flow. Dispute state variables exist, but there is no dispute form or rendered resolution path.
+- Navigation labels Logistics, Investor, and Fiat Ramp as demo views; the app-wide notice states that no funds move.
+- Merchant order data is in-memory only. Shareable checkout links are now explicitly unavailable instead of copying a URL that could not load that order for another user.
+- Buyer lock/release actions and generated success hashes have been removed; no live wallet-signing or escrow flow is available.
+- The buyer has no QR scanner or dispute form. The checkout now explains that funding, scanning, release, and disputes are unavailable.
 - Delivery ETA, rider identity, seal serial, escrow records, fleet metrics, and transaction history can be sample values.
 - Investor staking, withdrawals, balances, APY, and fleet statistics are client-side demonstrations. Ramp account-name validation and transfer receipts are also simulated.
 - Responsive styling exists, but key flows have no documented accessibility verification, loading/error/recovery specification, or usability evidence.
-- Wallet display metadata is persisted locally while signing instances are in memory; the experience does not explain wallet recovery across reloads.
+- User wallet keys are no longer generated or persisted by the frontend. A non-custodial wallet adapter has not yet been integrated.
 
 ## 4. Recommended information architecture
 

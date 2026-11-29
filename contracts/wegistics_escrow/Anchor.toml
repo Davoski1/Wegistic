@@ -1,0 +1,21 @@
+[toolchain]
+anchor_version = "1.2.2"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.devnet]
+wegistics_escrow = "Hb3nnddWaVAnNF8PPN3xsSNTN8pn9nS9qURg3qMsqU2e"
+
+[programs.localnet]
+wegistics_escrow = "11111111111111111111111111111111"
+
+[provider]
+cluster = "devnet"
+wallet = "~/.config/solana/id.json"
+
+[workspace]
+members = ["programs/wegistics_escrow"]
+
+[hooks]

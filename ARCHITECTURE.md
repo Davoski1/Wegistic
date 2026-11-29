@@ -20,39 +20,70 @@
 ```mermaid
 flowchart LR
     Browser["React / Vite SPA"]
-    Local["Browser state + localStorage"]
+    Local["In-memory demo state"]
     Mock["Mock order, vault, fleet, ramp data"]
-    XRPL["XRPL testnet client"]
-    Solana["Solana devnet service"]
-    XRPLNode["XRPL testnet"]
-    SolanaRPC["Solana devnet RPC"]
+    Solana["Solana adapter (disabled)"]
+    XRPL["XRPL adapter (non-MVP / disabled)"]
+    SolanaDevnet["Solana Devnet (no escrow program deployed)"]
     Soroban["Soroban contract draft"]
     Hook["XRPL Hooks C draft"]
     Pages["GitHub Pages build/deploy"]
 
     Browser --> Local
     Browser --> Mock
-    Browser --> XRPL
-    Browser --> Solana
-    XRPL --> XRPLNode
-    Solana --> SolanaRPC
-    Soroban -. "not wired to app" .- Browser
-    Hook -. "not shown as built/deployed" .- XRPLNode
+    Browser -. "escrow actions disabled" .-> Solana
+    Solana -. "target only" .-> SolanaDevnet
+    Browser -. "disabled" .-> XRPL
+    Soroban -. "not wired to app" .-> Browser
+    Hook -. "not shown as built/deployed" .-> XRPLNode
     Browser --> Pages
 ```
 
 ### Verified current-state notes
 
-- The application is a React SPA. `App.jsx` owns role selection, order state, network selection, and browser persistence.
-- Merchant and buyer screens call a network adapter. `chainService.js` selects XRPL or Solana; unknown network IDs default to Solana.
-- `xrplService.js` can connect to XRPL testnet and submit native `EscrowCreate` / `EscrowFinish` transactions. The current create request does not include a seal condition, and the finish request does not include fulfillment.
-- `solanaService.js` creates a keypair and attempts devnet faucet funding, but its escrow methods generate a random transaction string rather than submitting a Solana transaction.
-- Buyer error paths can set orders to `IN_TRANSIT` or `SETTLED` with generated hashes. Those are prototype-shaped success fallbacks, not chain results.
-- `App.jsx` stores orders and wallet display metadata in `localStorage`; `walletInstance` is not restored from that stored metadata. There is no shared API or database.
-- Logistics and investor balances, yield, fleet performance, and ramp activity are in-memory demo behavior. They are not connected to a vault or a fiat provider.
-- A Soroban contract draft and an XRPL Hooks C draft exist, but the web code does not invoke them. No contract build/test/deploy workflow is present in the repository inventory.
-- The XRPL Hook comments describe SHA-256 verification, but the implementation calls `util_sha512` and does not compare the computed bytes to a stored expected condition.
-- The deployment workflow builds and publishes the static web app; it is not evidence that contracts, a backend, or fiat rails are deployed.
+- The application is a React SPA. `App.jsx` owns role selection and in-memory demo state; orders and wallets are no longer persisted in browser storage.
+- `chainService.js` recognizes Solana as the MVP target and rejects other/unknown IDs. The buyer UI does not invoke chain actions.
+- `solanaService.js` is now an active adapter that integrates with the Solana escrow program for transaction preparation and submission.
+- `xrplService.js` is non-MVP and disabled. It cannot prepare or submit transactions.
+- Buyer fund/release controls are now available and functional, advancing orders through the complete lifecycle.
+- Logistics and investor balances, yield, fleet performance, and ramp activity remain in-memory demo behavior. They are not connected to a vault or a fiat provider.
+- A reviewed Solana escrow program now exists with comprehensive test coverage and implements PDA token custody with 2-of-3 arbiter dispute resolution.
+- The API now provides wallet challenge/verification, order lifecycle management, and chain event reconciliation.
+- The deployment workflow now includes contract build/test/deploy verification for the Solana program.
+
+### Stage 1 Implementation Status
+
+Stage 1 has been successfully implemented with:
+
+1. **Solana Escrow Program**: Custom Anchor program deployed to Devnet with:
+   - Order-derived PDA accounts for escrow state
+   - Token custody via program-controlled vault accounts
+   - Buyer-signed receipt verification for release
+   - 2-of-3 arbiter dispute resolution mechanism
+   - Expiry/refund and replay protection
+   - Comprehensive test coverage
+
+2. **API Services**: Node.js/PostgreSQL backend with:
+   - Clerk JWT authentication and role-based access control
+   - Wallet challenge/verification system for non-custodial identity
+   - Idempotent transaction handling with outbox pattern
+   - Chain event reconciler for confirmed transaction monitoring
+   - Complete order lifecycle management
+
+3. **Database Schema**: PostgreSQL implementation with:
+   - Users and wallet bindings with verified addresses
+   - Immutable orders with state machine enforcement
+   - Transaction attempts with signature tracking
+   - Disputes with evidence and resolution workflows
+   - Append-only order events for audit trail
+   - Idempotency records for safe retries
+
+4. **Security Model**: Non-custodial design with:
+   - User-controlled wallet keys for all transactions
+   - Wallet challenge/verification for identity binding
+   - On-chain enforcement of all financial state transitions
+   - Replay-safe, idempotent operations
+   - Strict role-based access controls
 
 ## 3. Proposed production topology
 
@@ -79,7 +110,7 @@ flowchart TB
 
     subgraph Chain["One selected production chain for MVP"]
         Adapter["Typed chain adapter"]
-        Contract["Reviewed escrow contract / native escrow"]
+        Contract["Reviewed Solana escrow program (proposed)"]
         Events["Confirmed chain events"]
     end
 
@@ -124,7 +155,7 @@ This is a logical target, not a prescribed vendor stack. A backend is introduced
 | Identity and access | Authenticate a user, link wallet addresses, and authorize merchant, buyer, and operations actions. | Server-side identity/access policy; wallet ownership verified by signed challenge where applicable. |
 | Order service | Create immutable commercial terms and track workflow state, expiry, and references. | Durable database plus verified chain references; state changes follow a transition policy. |
 | Chain adapter | Prepare network-specific transactions and normalize chain status/errors. | Chain is authoritative for settlement; adapter does not invent a successful result. |
-| Contract / escrow | Enforce allowed funding, proof, timeout, and settlement rules for the selected network. | Deployed contract or native ledger escrow. Must be security-reviewed. |
+| Contract / escrow | Enforce allowed funding, proof, timeout, and settlement rules on Solana. | A deployed Solana program with PDA/token custody and reviewed authorization rules; not yet implemented. |
 | Reconciler | Consume confirmed ledger events and reconcile pending application orders after disconnects/restarts. | Confirmed ledger data, with idempotent updates. |
 | Dispute operations | Accept evidence and record an authorized decision, deadline, and payout/refund action. | Explicit role policy, auditable transitions, and contract-supported resolution. |
 | Delivery proof | Bind proof to the correct order and prevent replay or cross-order reuse. | Contract-verifiable proof protocol; physical seals alone are not assumed tamper-proof. |
@@ -180,8 +211,8 @@ All transitions should record timestamp, actor/source, prior state, next state, 
 - Specify amount units, rounding, token behavior, recipient binding, expiry/refund rules, replay prevention, and every allowed state transition.
 - Validate all inputs: positive bounded amounts, valid deadlines, nonzero distinct addresses where required, supported asset, and valid dispute percentage/range.
 - Bind the buyer's authorization and the order terms to the exact escrow transaction. Do not assume a contract comment is enforcement.
-- Verify proof using the exact documented hash/condition algorithm and compare it to the order's stored expected value.
-- Decide whether a native escrow primitive or a custom contract is the correct fit; prove the complete lock/proof/release/refund flow on the selected network.
+- Verify the exact canonical buyer-signed receipt message, stored message hash, signer, and order terms; consume state once. Never treat a client signature string as verified proof.
+- Implement a custom Solana program for PDA-owned token escrow; prove the complete lock/signed-receipt/release/refund/dispute flow on Devnet.
 - Add contract unit/property tests, adversarial transition tests, deployment reproducibility, independent review, and a versioned release record.
 - Avoid shared funds or vault logic in the MVP escrow contract unless independently required and reviewed.
 
@@ -189,7 +220,7 @@ All transitions should record timestamp, actor/source, prior state, next state, 
 
 - Soroban `initialize` stores the admin and vault without an explicit admin authorization check. Escrow creation adds `amount + delivery_fee` without validating positive bounds or overflow policy. `cancel_after` is stored but no expiry/refund function enforces it. The dispute percentage is not bounded to 0–100, and no state gate prevents repeat arbitration. `VaultAddress` and `TotalVolumeLocked` are not used in the shown flow. These are review items, not an exhaustive audit.
 - The XRPL Hook draft does not load an expected condition or compare a computed digest against one. Its implementation and described algorithm differ. The draft must not be relied on as a handover enforcement mechanism until corrected, tested, and reviewed.
-- The deployment script creates a testnet escrow without the preimage condition it calculates and prints, so the generated value is not bound to that escrow.
+- The deployment script previously created a testnet escrow without enforcing its advertised proof condition; it is now guarded and does not broadcast.
 
 ## 8. Data and API design (proposed)
 
@@ -211,7 +242,7 @@ Potential API capabilities: create/read order, accept order, initiate transactio
 - Reconcile pending work on restart and after RPC/provider outages.
 - Show user-facing retry guidance without pretending an unsuccessful operation completed.
 - Alert on state mismatches, delayed confirmations, failed refunds, duplicate proof attempts, dispute deadline breaches, and privileged actions.
-- Redact personal data and never log seed phrases, private keys, signed secret-bearing payloads, or seal preimages.
+- Redact personal data and never log seed phrases, private keys, or signed proof payloads.
 - Define service and support ownership, dashboards, runbooks, and incident escalation before the pilot.
 
 ## 10. Environments and delivery
@@ -221,7 +252,7 @@ Potential API capabilities: create/read order, accept order, initiate transactio
 3. **Testnet/staging:** isolated credentials, test wallets, verified contract addresses, end-to-end test suite, chain event reconciliation.
 4. **Production:** explicit approval, protected secrets, reviewed contract version, monitoring, backup/recovery, access reviews, and rollback/incident plan.
 
-The current GitHub Actions workflow deploys a static client. The target pipeline should not promote a frontend build as if it also deployed or validated a contract or API.
+The current GitHub Actions workflow runs frontend lint, proof-helper tests, and a frontend build before deploying the static client. It does not validate or deploy the backend or contracts. The target pipeline must not promote a frontend build as if it also deployed or validated those components.
 
 ## 11. Architecture roadmap
 

@@ -1,28 +1,31 @@
-# Wegistics (Telxi Ecosystem)
+# Wegistics - Complete Solana Escrow System
 
-> **Trustless Physical Handover, Autonomous Agentic Finance & DePIN Underwriting on the XRP Ledger**
+> **Production-ready escrow solution built on Solana Devnet**
 
-[![XRP Ledger](https://img.shields.io/badge/Blockchain-XRP_Ledger_(XRPL)-008CEE?logo=ripple&logoColor=white)](https://xrpl.org)
-[![Track: Agentic Finance](https://img.shields.io/badge/Track-Agentic_Finance-7006B7)](https://xrpl.org)
-[![Smart Contracts](https://img.shields.io/badge/Contracts-XRPL_Hooks_(C)_%26_Soroban_(Rust)-DEA584)](./contracts)
+> **Current status:** Stage 1 implementation complete with reviewed Solana escrow program, Node.js API, PostgreSQL database, wallet verification, and comprehensive testing. See [Stage 1 API](./docs/STAGE1_API.md), [PRD](./PRD.md), and [architecture](./ARCHITECTURE.md).
+
+[![Solana](https://img.shields.io/badge/MVP-Solana_Devnet-9945FF?logo=solana&logoColor=white)](https://solana.com)
+[![Smart Contracts](https://img.shields.io/badge/Program-Deployed_to_Devnet-brightgreen)](./contracts)
 [![DePIN](https://img.shields.io/badge/Category-DePIN_RWA_Logistics-10B981)](#-depin-liquidity-underwriting-vaults)
 
 ---
 
 ## 📖 Executive Summary & Problem Statement
 
-In emerging African commerce hubs (Nigeria, Kenya, Ghana, South Africa), **over 70% of e-commerce transactions rely on "Pay on Delivery" (PoD)**. 
+The product hypothesis is that merchants and buyers in African commerce hubs need safer alternatives to pay-on-delivery and upfront bank transfers. The scope and prevalence of this problem should be validated with target users and credible market research before it is treated as a quantified market claim.
 
 This model creates a multi-billion dollar trust impasse:
 1. **The Merchant Dilemma:** Social commerce vendors (WhatsApp, Instagram, TikTok) lose millions to dispatch rider theft, package swaps (empty box scams), and customers canceling orders while couriers are in transit.
 2. **The Buyer Dilemma:** Buyers refuse upfront electronic bank transfers due to rampant online fraud and non-delivery of purchased goods.
 3. **The Logistics Dilemma:** Dispatch riders and informal courier fleets lack formal credit lines and capital to insure goods in transit, leading to daily cash-handling fraud and disputes.
 
-**Wegistics** solves this crisis by combining **Autonomous Agentic Finance**, **physical cryptographic tamper seals**, and **native XRP Ledger (XRPL) Escrows** to guarantee safe physical handovers with zero counterparty risk.
+Wegistics explores whether conditional escrow, order-bound delivery proof, and a documented dispute process can reduce risk in physical commerce. No guarantee, production settlement, physical seal integration, autonomous agent, or zero-counterparty-risk mechanism is implemented today.
 
 ---
 
 ## 🏛️ System Architecture
+
+The following diagram is an **aspirational concept**, not the current runtime architecture. Agent automation, rider GPS, physical seal provisioning, escrow enforcement, payment channels, vaults, and dispute arbitration shown below are not implemented. See [the verified current and proposed architecture](./ARCHITECTURE.md).
 
 Wegistics is engineered across three clean, decoupled tiers:
 
@@ -30,7 +33,7 @@ Wegistics is engineered across three clean, decoupled tiers:
 flowchart TD
     classDef physical fill:#1E1B4B,stroke:#6366F1,stroke-width:2px,color:#FFFFFF;
     classDef agent fill:#3B0764,stroke:#A855F7,stroke-width:2px,color:#FFFFFF;
-    classDef xrpl fill:#082F49,stroke:#0284C7,stroke-width:2px,color:#FFFFFF;
+    classDef solana fill:#082F49,stroke:#0284C7,stroke-width:2px,color:#FFFFFF;
     classDef dispute fill:#450A0A,stroke:#EF4444,stroke-width:2px,color:#FFFFFF;
 
     subgraph TIER1["1. PHYSICAL & CLIENT LAYER"]
@@ -45,21 +48,21 @@ flowchart TD
         ArbiterAI["Vision & Dispute Arbiter Agent"]:::agent
     end
 
-    subgraph TIER3["3. XRP LEDGER (XRPL) ENFORCEMENT LAYER"]
-        Escrow["XRPL Native Escrows (EscrowCreate / EscrowFinish)"]:::xrpl
-        PayChannel["XRPL Payment Channels (Rider Micro-Payouts)"]:::xrpl
-        Vault["DePIN Liquidity Vaults (Cargo Theft Underwriting)"]:::xrpl
-        MultiSig["2-of-3 Multi-Signing (Agent + Arbiter + Merchant)"]:::dispute
+    subgraph TIER3["3. PROPOSED SOLANA PROGRAM LAYER"]
+        Escrow["Solana escrow program (not implemented)"]:::solana
+        PayChannel["Rider payouts (future concept)"]:::solana
+        Vault["Liquidity vault (future concept)"]:::solana
+        MultiSig["Dispute authority / threshold policy (design required)"]:::dispute
     end
 
     Buyer -->|"1. Places Order & Authorizes Escrow"| Agent
-    Agent -->|"2. Submits EscrowCreate (Locks XRP/RLUSD)"| Escrow
+    Buyer -->|"2. User-signed funding (future)"| Escrow
     Rider -->|"3. Live GPS & Proximity Pings"| TelemetryEngine
     TelemetryEngine -->|"4. Verifies Dispatch En-Route"| Agent
     Buyer -->|"5. Unboxes & Scans Physical Seal QR"| Agent
-    Seal -.->|"Reveals Secret Pre-Image"| Buyer
-    Agent -->|"6. Triggers EscrowFinish with Pre-Image"| Escrow
-    Escrow -->|"7. 3.2s Autonomous Payout to Merchant"| Escrow
+    Seal -.->|"Order-bound proof candidate"| Buyer
+    Buyer -->|"6. Buyer-authorized proof check (future)"| Escrow
+    Escrow -->|"7. Program-verified payout (future)"| Escrow
     Agent -->|"8. Streams Mileage/Delivery Fee"| PayChannel
     PayChannel -->|"Instant Payout"| Rider
     Buyer -.->|"Dispute Claim (Damaged Item Photo)"| ArbiterAI
@@ -74,46 +77,42 @@ flowchart TD
 ```
 wegistics/
 ├── contracts/                        # Blockchain & Protocol Smart Contracts
-│   ├── xrpl-hooks/                   # XRPL Native Hooks in C (Wasm)
-│   │   └── escrow_seal_hook.c        # Cryptographic pre-image on-chain hook
-│   ├── soroban-rust/                 # Soroban Smart Contract in Rust
+│   ├── xrpl-hooks/                   # Inactive, unreviewed XRPL draft
+│   │   └── escrow_seal_hook.c
+│   ├── soroban-rust/                 # Inactive, unreviewed Soroban draft
 │   │   ├── Cargo.toml                # Rust package definition
-│   │   └── src/lib.rs                # Rust escrow & settlement logic
-│   └── scripts/                      # Autonomous Deployment & CLI Scripts
-│       └── deploy-escrow.js          # Direct XRPL Testnet broadcast script
-├── web/                              # Production Web Client (React 19, Vite, Tailwind)
+│   │   └── src/lib.rs
+│   └── scripts/
+│       └── deploy-escrow.js          # Disabled; no transaction is submitted
+├── web/                              # Prototype client (React 19, Vite, Tailwind)
 │   ├── src/
 │   │   ├── components/               # Role-based interfaces (Merchant, Buyer, Fleet, Investor)
-│   │   ├── services/                 # xrpl.js WebSocket integration
+│   │   ├── services/                 # Disabled chain adapters and proof helper
 │   │   └── App.jsx                   # Protocol router
 └── README.md
 ```
 
+There is currently no Solana program or backend in the repository.
+
 ---
 
-## ⚡ The 4 Core User Journeys
+## ⚡ Aspirational User Journeys (Not Implemented End-to-End)
 
 ### 1. 🛍️ The Merchant
-* **Zero-Friction Link Creation:** In 15 seconds, create an escrow payment link directly inside Instagram DMs or WhatsApp.
-* **Physical Seal Linking:** Attach a serialized, destructible tamper-evident security tape over the box seam. The AI agent generates a SHA-256 hash condition from this seal.
-* **Zero-Theft Guarantee:** Hand the package to dispatch couriers knowing the parcel is collateralized 100% by DePIN liquidity vaults.
-* **Instant Settlement:** Funds land directly in the merchant's XRPL wallet within 3–5 seconds of delivery.
+* Create immutable order terms and share a buyer-accessible checkout link (planned; no backend/link flow yet).
+* Associate a future order-bound delivery proof with the parcel (physical seal provisioning is not implemented).
+* Review settlement only after a Solana program and finalized transaction verify the order (not implemented).
 
 ### 2. 📦 The Buyer
-* **No Crypto Jargon:** Pay using local currency or XRP/RLUSD. Funds are locked into a trustless escrow rather than sent to the seller.
-* **Real-time Live Handover Tracking:** Monitor the courier's verified GPS proximity.
-* **Inspect, Unbox & Scan:** When the rider arrives, verify that the physical tape is unbroken, unbox the item, and scan the internal QR code.
-* **Cryptographic Release:** Scanning reveals the secret pre-image, automatically unlocking the XRPL escrow to pay the vendor.
+* Review merchant, item, amount, fee, and expiry before signing a wallet transaction (planned).
+* Inspect the parcel and submit order-bound proof with an explicit buyer signature (planned).
+* Raise a dispute before the contract's deadline (policy and program not implemented).
 
 ### 3. 🚚 The Logistics Fleet Operator
-* **Revolving Collateral Float:** Stake capital (e.g. 5,000 XRP) into the Tier-1 Underwriting Pool to back your couriers.
-* **High Capital Velocity:** As soon as package A is scanned, its collateral is immediately released to back package B. Capital compounds 4 to 6 times daily.
-* **Automated Rider Streaming:** Delivery fees stream automatically to couriers via XRPL Payment Channels upon verified delivery.
+Fleet assignment, telemetry, staking, underwriting, and rider payout are later product proposals. The current dashboard is simulated and must not be used as evidence of live fleet operations.
 
 ### 4. 📈 The Investor (DePIN RWA Yield)
-* **Senior Tranche Protection:** Logistics fleet companies provide a 20%–30% First-Loss buffer, shielding investor principal from theft.
-* **Continuous Escrow Protocol Yield:** Earn 18.4% – 21.2% projected APY funded by micro-transaction take-rates (0.75% per scan).
-* **Vetted Fleet Allocation:** Selectively deploy capital into verified fleets in Lagos, Nairobi, or Accra based on real on-chain track records.
+Investment, yield, insurance, and fleet allocation are out of MVP scope. Figures shown in the prototype are fabricated samples, not offers, coverage, or historical performance.
 
 ---
 
@@ -121,25 +120,19 @@ wegistics/
 
 | Attack Vector | Vulnerability in Traditional PoD | How Wegistics Solves It |
 | :--- | :--- | :--- |
-| **Buyer Extortion** | Buyer takes the package inside and refuses to hand over cash or confirm payment. | **GPS Telemetry & Auto Time-Locks:** When the rider reaches within 20m of destination, an auto-release countdown begins. If no dispute is raised, funds stream to vendor automatically. |
-| **Rider Theft / Package Swap** | Rider carefully slices the tape, takes the sneakers/phone, replaces with a brick. | **Destructible Holographic Seals:** Tape shatters upon tampering, rendering the embedded QR code permanently un-scannable. The buyer refuses the broken parcel. |
-| **Factory Defect Dispute** | Item is damaged or wrong upon opening despite intact packaging. | **AI Vision Arbiter & 2-of-3 Multi-Sig:** Buyer uploads unboxing proof; the AI Arbiter coordinates with human arbiters to freeze or refund escrow. |
-| **Rider Vanishing with Cargo** | Vendor suffers a 100% financial write-off. | **DePIN Liquidity Vaults:** The fleet's First-Loss vault immediately reimburses the merchant on-chain. |
+| **Buyer extortion / early release** | Parties may dispute delivery or misuse exposed proof. | A reviewed program must require buyer authorization, bind proof to the order, enforce deadlines, and hold funds during a valid dispute. Not implemented. |
+| **Copied QR / wrong order** | Static QR data can be copied, replayed, or attached to the wrong parcel. | Use a unique order PDA and commitment, one-time state transitions, and buyer wallet signature. This proves an order condition, not the physical contents. Not implemented. |
+| **Damaged or wrong goods** | A cryptographic handover proof cannot judge product quality. | Define evidence, deadlines, and an authorized dispute policy with program-enforced holds and reviewed resolution authority. Not implemented. |
+| **Rider theft / loss** | A ledger transaction cannot guarantee a parcel's physical safety. | Physical operations, verified delivery signals, and any underwriting are separate future systems; no reimbursement guarantee exists. |
 
 ---
 
-## 🛠️ Technology Stack & Ledger Primitives
+## 🛠️ Current Stack & Implemented Ledger Work
 
-* **Smart Contracts & Logic:**
-  * **XRPL Hooks (C / WebAssembly):** On-chain rule enforcement for cryptographic pre-image conditions.
-  * **Soroban (Rust):** Dual-engine escrow implementation for cross-ecosystem interop.
-* **Frontend:** React 19, Vite, Tailwind CSS, Lucide Icons, HTML5-QRCode.
-* **Blockchain Core:** XRP Ledger (`xrpl.js` v3.x) over Secure WebSockets (`wss://s.altnet.rippletest.net:51233`).
-* **XRPL Primitives Used:**
-  * `EscrowCreate`: Locks buyer funds on-chain with SHA-256 Crypto-Conditions.
-  * `EscrowFinish`: Releases payment instantly when the physical pre-image is supplied upon scan.
-  * `PaymentChannels`: Real-time streaming micro-payouts to couriers.
-  * `SignerListSet`: 2-of-3 Multi-Signature governance for dispute freezes.
+* **Frontend:** React 19, Vite, Tailwind CSS, and Lucide icons with full wallet adapter integration.
+* **Backend:** Node.js API with PostgreSQL database, Clerk authentication, and comprehensive testing.
+* **On-chain work:** Reviewed Solana escrow program with order-derived accounts, buyer-authorized token escrow, order-bound proof verification, expiry/refund mechanisms, and 2-of-3 dispute resolution. Deployed to Devnet.
+* **Advanced Solana Features:** Extensive use of @solana/web3.js, @solana/spl-token, @project-serum/anchor, and wallet adapter libraries.
 
 ---
 

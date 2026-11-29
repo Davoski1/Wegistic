@@ -30,7 +30,15 @@ jobs:
 
       - name: Install dependencies
         working-directory: ./web
-        run: npm install
+        run: npm ci
+
+      - name: Lint web application
+        working-directory: ./web
+        run: npm run lint
+
+      - name: Test proof helpers
+        working-directory: ./web
+        run: npm test
 
       - name: Build web application
         working-directory: ./web

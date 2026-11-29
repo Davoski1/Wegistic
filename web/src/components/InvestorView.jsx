@@ -1,16 +1,15 @@
 import React, { useState } from 'react';
-import { DollarSign, TrendingUp, ShieldCheck, PieChart, ArrowUpRight, ArrowDownLeft, Lock, Award, CheckCircle2 } from 'lucide-react';
-import { NETWORKS } from '../config/networks';
+import { TrendingUp, ShieldCheck, ArrowUpRight, ArrowDownLeft, Lock, Award, CheckCircle2 } from 'lucide-react';
+import { MVP_NETWORK, NETWORKS } from '../config/networks';
 
-export default function InvestorView({ vault, setVault, currentNetwork = 'solana' }) {
+export default function InvestorView({ setVault, currentNetwork = MVP_NETWORK }) {
   const isSol = currentNetwork === 'solana';
-  const netConfig = NETWORKS[currentNetwork] || NETWORKS.solana;
+  const netConfig = NETWORKS[currentNetwork];
   const currency = netConfig.currency;
 
   const [investorBalance, setInvestorBalance] = useState(isSol ? 15.0 : 1500);
   const [stakeInput, setStakeInput] = useState('');
   const [withdrawInput, setWithdrawInput] = useState('');
-  const [selectedFleet, setSelectedFleet] = useState('ALL');
   const [actionSuccess, setActionSuccess] = useState(null);
 
   // Simulated Fleets for diversified underwriting
@@ -58,7 +57,7 @@ export default function InvestorView({ vault, setVault, currentNetwork = 'solana
       totalStakedXrp: prev.totalStakedXrp + (isSol ? amount * 100 : amount),
       availableFloatXrp: prev.availableFloatXrp + (isSol ? amount * 100 : amount),
     }));
-    setActionSuccess(`Successfully staked ${amount} ${currency} into Senior Underwriting Tranche`);
+    setActionSuccess(`Demo only: simulated ${amount} ${currency} deposit. No funds moved.`);
     setStakeInput('');
     setTimeout(() => setActionSuccess(null), 3000);
   };
@@ -74,7 +73,7 @@ export default function InvestorView({ vault, setVault, currentNetwork = 'solana
       totalStakedXrp: prev.totalStakedXrp - (isSol ? amount * 100 : amount),
       availableFloatXrp: prev.availableFloatXrp - (isSol ? amount * 100 : amount),
     }));
-    setActionSuccess(`Withdrew ${amount} ${currency} back to your wallet`);
+    setActionSuccess(`Demo only: simulated ${amount} ${currency} withdrawal. No funds moved.`);
     setWithdrawInput('');
     setTimeout(() => setActionSuccess(null), 3000);
   };
@@ -91,22 +90,22 @@ export default function InvestorView({ vault, setVault, currentNetwork = 'solana
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#7006B7] bg-[#F3E8FF] px-2.5 py-1 rounded-full border border-[#DDD6FE]">
-                DePIN RWA Capital Market
+              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-900 bg-amber-100 px-2.5 py-1 rounded-full border border-amber-300">
+                Demonstration only
               </span>
               <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${netConfig.badgeColor}`}>
                 Active: {netConfig.name}
               </span>
             </div>
-            <h1 className="text-2xl font-bold text-[#171717] mt-2">Institutional & Retail Underwriting Portal</h1>
+            <h1 className="text-2xl font-bold text-[#171717] mt-2">Illustrative investor dashboard</h1>
             <p className="text-sm text-[#737373] mt-1 max-w-xl">
-              Provide short-duration revolving liquidity in {currency} to collateralize high-velocity e-commerce logistics across Africa. Earn continuous yield from escrow protocol take-rates with first-loss protection.
+              Balances, fleet statistics, returns, and actions are simulated locally. No investment, insurance, or yield product is available.
             </p>
           </div>
           <div className="text-right">
-            <span className="text-xs text-[#737373]">Consolidated APY</span>
-            <div className="text-2xl font-bold text-[#10B981] font-mono">18.4% &ndash; 21.2%</div>
-            <span className="text-[10px] text-[#7006B7] font-semibold">Protected Senior Tranche</span>
+            <span className="text-xs text-[#737373]">Return estimate</span>
+            <div className="text-2xl font-bold text-amber-800 font-mono">Not an offer</div>
+            <span className="text-[10px] text-amber-800 font-semibold">No protection or tranche exists</span>
           </div>
         </div>
       </div>
@@ -137,8 +136,8 @@ export default function InvestorView({ vault, setVault, currentNetwork = 'solana
             <span className="text-xs font-semibold uppercase">Senior Tranche Protection</span>
             <ShieldCheck className="w-4 h-4 text-[#7006B7]" />
           </div>
-          <div className="text-2xl font-bold text-[#7006B7]">100% Insured</div>
-          <div className="text-[11px] text-[#737373] mt-1">Fleet First-Loss absorbed first</div>
+          <div className="text-2xl font-bold text-amber-800">Not insured</div>
+          <div className="text-[11px] text-[#737373] mt-1">Illustrative screen only</div>
         </div>
 
         <div className="bg-white border border-[#E5E5E5] rounded-xl p-5 shadow-sm">
@@ -221,7 +220,7 @@ export default function InvestorView({ vault, setVault, currentNetwork = 'solana
         <div className="lg:col-span-2 space-y-4">
           <div className="flex justify-between items-center">
             <h2 className="text-base font-bold text-[#171717]">Vetted Logistics Fleets Portfolio</h2>
-            <span className="text-xs text-[#737373]">Live GPS Telemetry Insured</span>
+            <span className="text-xs text-amber-800">Sample fleets; no telemetry or insurance</span>
           </div>
 
           <div className="space-y-3">
@@ -262,9 +261,9 @@ export default function InvestorView({ vault, setVault, currentNetwork = 'solana
           <div className="bg-[#FAF7FF] border border-[#DDD6FE] rounded-xl p-4 text-xs text-[#737373] flex items-center justify-between">
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[#7006B7]" />
-              <span>Senior Capital is protected by logistics fleet 25% first-loss stake.</span>
+              <span>Illustrative data only; no capital protection or first-loss reserve exists.</span>
             </div>
-            <span className="font-semibold text-[#7006B7]">DePIN Secured</span>
+            <span className="font-semibold text-amber-800">Not insured</span>
           </div>
         </div>
 

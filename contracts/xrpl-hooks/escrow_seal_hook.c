@@ -1,4 +1,7 @@
 /**
+ * EXPERIMENTAL DRAFT ONLY — not built, deployed, reviewed, or used by the MVP.
+ * Do not deploy this hook or rely on it for escrow, proof, or dispute enforcement.
+ *
  * Wegistics Escrow Protocol Hook (XRPL Hook API in C)
  * 
  * Verifies on-chain cryptographic pre-image conditions and enforces

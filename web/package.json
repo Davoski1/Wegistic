@@ -6,12 +6,14 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "test": "node --test src/services/proof.test.js",
     "predeploy": "vite build",
     "deploy": "gh-pages -d dist",
     "lint": "oxlint",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@clerk/react": "^6.19.7",
     "@solana/web3.js": "^3.2.1",
     "canvas-confetti": "^1.9.4",
     "html5-qrcode": "^2.3.8",
