@@ -45,45 +45,16 @@ flowchart LR
 - `chainService.js` recognizes Solana as the MVP target and rejects other/unknown IDs. The buyer UI does not invoke chain actions.
 - `solanaService.js` is now an active adapter that integrates with the Solana escrow program for transaction preparation and submission.
 - `xrplService.js` is non-MVP and disabled. It cannot prepare or submit transactions.
-- Buyer fund/release controls are now available and functional, advancing orders through the complete lifecycle.
+- Buyer fund/release controls remain disabled; no frontend path advances an order to a financially meaningful state.
 - Logistics and investor balances, yield, fleet performance, and ramp activity remain in-memory demo behavior. They are not connected to a vault or a fiat provider.
-- A reviewed Solana escrow program now exists with comprehensive test coverage and implements PDA token custody with 2-of-3 arbiter dispute resolution.
-- The API now provides wallet challenge/verification, order lifecycle management, and chain event reconciliation.
-- The deployment workflow now includes contract build/test/deploy verification for the Solana program.
+- An initial Anchor escrow draft exists, but it has not produced a verified SBF build or IDL and is not deployed to Devnet.
+- The draft still needs cryptographic receipt verification, an allowlisted Devnet USDC mint, independent arbiter configuration, and executable program tests.
+- The API provides an initial PostgreSQL/Clerk foundation; wallet ownership challenges and finalized-chain reconciliation are not implemented.
+- The web application still uses illustrative orders and disabled escrow actions. The deployment workflow builds the static frontend only; it does not build, test, or deploy contracts or the API.
 
 ### Stage 1 Implementation Status
 
-Stage 1 has been successfully implemented with:
-
-1. **Solana Escrow Program**: Custom Anchor program deployed to Devnet with:
-   - Order-derived PDA accounts for escrow state
-   - Token custody via program-controlled vault accounts
-   - Buyer-signed receipt verification for release
-   - 2-of-3 arbiter dispute resolution mechanism
-   - Expiry/refund and replay protection
-   - Comprehensive test coverage
-
-2. **API Services**: Node.js/PostgreSQL backend with:
-   - Clerk JWT authentication and role-based access control
-   - Wallet challenge/verification system for non-custodial identity
-   - Idempotent transaction handling with outbox pattern
-   - Chain event reconciler for confirmed transaction monitoring
-   - Complete order lifecycle management
-
-3. **Database Schema**: PostgreSQL implementation with:
-   - Users and wallet bindings with verified addresses
-   - Immutable orders with state machine enforcement
-   - Transaction attempts with signature tracking
-   - Disputes with evidence and resolution workflows
-   - Append-only order events for audit trail
-   - Idempotency records for safe retries
-
-4. **Security Model**: Non-custodial design with:
-   - User-controlled wallet keys for all transactions
-   - Wallet challenge/verification for identity binding
-   - On-chain enforcement of all financial state transitions
-   - Replay-safe, idempotent operations
-   - Strict role-based access controls
+Stage 1 is incomplete. An initial Anchor escrow draft, PostgreSQL schema/API foundation, Clerk sign-in, and local proof-encoder tests exist. No escrow program or IDL has been verified as built or deployed. Wallet ownership verification, finalized-chain reconciliation, end-to-end program tests, and frontend wallet/escrow integration remain outstanding. The UI continues to label sample orders and disables all settlement controls.
 
 ## 3. Proposed production topology
 

@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createDeliveryReceiptMessage } from './proof.js';
+import { createDeliveryReceiptMessage, signDeliveryReceipt } from './proof.js';
 
 const receipt = {
-  orderId: 'order_123',
+  orderId: '0123456789abcdef'.repeat(4),
   buyerAddress: '11111111111111111111111111111111',
   merchantAddress: 'Stake11111111111111111111111111111111111111',
-  amountLamports: 1250000,
+  amountBaseUnits: '1250000',
   expiresAt: Math.floor(Date.now() / 1000) + 3600,
 };
 
@@ -19,7 +19,7 @@ test('creates a deterministic receipt bound to order parties, amount, and expiry
       receipt.orderId,
       receipt.buyerAddress,
       receipt.merchantAddress,
-      String(receipt.amountLamports),
+      receipt.amountBaseUnits,
       String(receipt.expiresAt),
     ].join('\n'),
   );
@@ -28,12 +28,29 @@ test('creates a deterministic receipt bound to order parties, amount, and expiry
 
 test('a receipt message changes when the order ID changes', () => {
   const original = createDeliveryReceiptMessage(receipt);
-  const replay = createDeliveryReceiptMessage({ ...receipt, orderId: 'order_456' });
+  const replay = createDeliveryReceiptMessage({
+    ...receipt,
+    orderId: 'fedcba9876543210'.repeat(4),
+  });
   assert.notDeepEqual(original, replay);
 });
 
 test('rejects invalid addresses, nonpositive amounts, and expired receipts', () => {
   assert.throws(() => createDeliveryReceiptMessage({ ...receipt, buyerAddress: 'not-an-address' }));
-  assert.throws(() => createDeliveryReceiptMessage({ ...receipt, amountLamports: 0 }));
+  assert.throws(() => createDeliveryReceiptMessage({ ...receipt, amountBaseUnits: '0' }));
+  assert.throws(() => createDeliveryReceiptMessage({ ...receipt, amountBaseUnits: '1.5' }));
   assert.throws(() => createDeliveryReceiptMessage({ ...receipt, expiresAt: 1 }));
+});
+
+test('signs the exact canonical receipt and rejects unsupported wallet signing', async () => {
+  const signature = new Uint8Array(64).fill(7);
+  const { message, signature: returnedSignature } = await signDeliveryReceipt({
+    signMessage: async (bytes) => {
+      assert.deepEqual(bytes, createDeliveryReceiptMessage(receipt));
+      return signature;
+    },
+  }, receipt);
+  assert.deepEqual(message, createDeliveryReceiptMessage(receipt));
+  assert.deepEqual(returnedSignature, signature);
+  await assert.rejects(() => signDeliveryReceipt({}, receipt), /does not support message signing/);
 });

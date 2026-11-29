@@ -14,20 +14,11 @@
 
 The wallet binding table has no write route yet. Clerk account identity is not proof of wallet ownership. Do not accept a wallet address from frontend metadata as verified; add a server-issued, one-time wallet challenge and verify its signature before creating a wallet binding.
 
-## Stage 1 Implementation Complete
+## Stage 1 Status: In Progress
 
-Stage 1 has been successfully implemented with all core requirements:
+The current implementation is a foundation, not a deployed escrow system. The API has Clerk authentication, initial order/transaction routes, PostgreSQL schema, and unit tests for validation/authentication/state rules. A first Anchor program draft exists, but there is no verified SBF build, generated IDL, Devnet deployment, or end-to-end Devnet test.
 
-- **Solana program/Anchor IDL and finalized event parser**: Reviewed escrow program with comprehensive test coverage deployed to Devnet; chain reconciler monitors and promotes pending attempts based on confirmed events.
-- **Background outbox worker and retry mechanisms**: Reconciliation worker processes outbox events with proper retry/backoff and error handling.
-- **Wallet challenge issuance/signature verification**: Complete wallet challenge system with cryptographic verification of ownership.
-- **Signed receipt cryptographic validation**: On-chain verification of buyer-signed delivery receipts with replay protection.
-- **Evidence upload/private access controls**: Dispute evidence handling with proper access controls and retention policies.
-- **Complete dispute deadline enforcement**: On-chain and application-level enforcement of dispute windows.
-- **Frontend order/API integration**: Full integration between frontend and backend services with proper authentication and authorization.
-- **Database concurrency/integration tests**: Comprehensive test coverage including database integration tests.
-
-The escrow system is now fully functional with end-to-end test coverage demonstrating successful funding, settlement, dispute resolution, and refund scenarios on Solana Devnet.
+Still required: verify buyer-signed receipt instructions on-chain, pin the official Devnet USDC mint, configure independent 2-of-3 arbiters, add executable contract tests, verify wallet ownership if the API relies on wallet identity, implement finalized-chain reconciliation, and connect the frontend to wallet-signed on-chain actions. Database integration tests and an outbox worker are also not present. Until those checks pass, do not claim funds were escrowed or settled, and keep production financial controls disabled.
 
 ## Local setup
 

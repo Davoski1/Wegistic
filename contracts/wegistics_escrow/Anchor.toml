@@ -9,7 +9,7 @@ skip-lint = false
 wegistics_escrow = "Hb3nnddWaVAnNF8PPN3xsSNTN8pn9nS9qURg3qMsqU2e"
 
 [programs.localnet]
-wegistics_escrow = "11111111111111111111111111111111"
+wegistics_escrow = "Hb3nnddWaVAnNF8PPN3xsSNTN8pn9nS9qURg3qMsqU2e"
 
 [provider]
 cluster = "devnet"

@@ -1,19 +1,40 @@
 use anchor_lang::prelude::*;
-use anchor_lang::solana_program::hash::hash;
-use anchor_spl::associated_token::AssociatedToken;
 use anchor_spl::token::{self, Mint, Token, TokenAccount, TransferChecked};
+use solana_instructions_sysvar::{
+    load_current_index_checked, load_instruction_at_checked, ID as INSTRUCTIONS_SYSVAR_ID,
+};
+use solana_sha256_hasher::hash;
 
 declare_id!("Hb3nnddWaVAnNF8PPN3xsSNTN8pn9nS9qURg3qMsqU2e");
 
 const ORDER_SEED: &[u8] = b"wegistics-order-v1";
+const CONFIG_SEED: &[u8] = b"wegistics-config-v1";
 const ORDER_ID_LEN: usize = 32;
 const ARBITER_COUNT: usize = 3;
 const ARBITER_THRESHOLD: usize = 2;
 const MAX_AMOUNT: u64 = 9_000_000_000_000_000;
+const ED25519_OFFSETS_LEN: usize = 16;
+const ED25519_SIGNATURE_LEN: usize = 64;
+const ED25519_PUBLIC_KEY_LEN: usize = 32;
+const DEPLOY_AUTHORITY: Pubkey = pubkey!("6o124JxczQ5iQ6hSMeqbYmV71Wg5pd2mLWZPPBCEt2FP");
+const DEVNET_USDC_MINT: Pubkey = pubkey!("4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU");
+const ED25519_PROGRAM_ID: Pubkey = pubkey!("Ed25519SigVerify111111111111111111111111111");
 
 #[program]
 pub mod wegistics_escrow {
     use super::*;
+
+    pub fn initialize_config(
+        ctx: Context<InitializeConfig>,
+        arbiters: [Pubkey; ARBITER_COUNT],
+    ) -> Result<()> {
+        validate_arbiters(&arbiters)?;
+        let config = &mut ctx.accounts.config;
+        config.authority = ctx.accounts.authority.key();
+        config.arbiters = arbiters;
+        config.bump = ctx.bumps.config;
+        Ok(())
+    }
 
     pub fn initialize_order(
         ctx: Context<InitializeOrder>,
@@ -23,30 +44,27 @@ pub mod wegistics_escrow {
         proof_expires_at: i64,
         refund_after: i64,
         proof_commitment: [u8; 32],
-        arbiters: [Pubkey; ARBITER_COUNT],
     ) -> Result<()> {
         let now = Clock::get()?.unix_timestamp;
-        require!(amount > 0 && amount <= MAX_AMOUNT, EscrowError::InvalidAmount);
+        require!(
+            amount > 0 && amount <= MAX_AMOUNT,
+            EscrowError::InvalidAmount
+        );
         require!(fee <= amount, EscrowError::InvalidFee);
         require!(proof_expires_at > now, EscrowError::InvalidDeadline);
-        require!(refund_after >= proof_expires_at, EscrowError::InvalidDeadline);
-        require!(ctx.accounts.buyer.key() != ctx.accounts.merchant.key(), EscrowError::InvalidParty);
+        require!(
+            refund_after >= proof_expires_at,
+            EscrowError::InvalidDeadline
+        );
+        require!(
+            ctx.accounts.buyer.key() != ctx.accounts.merchant.key(),
+            EscrowError::InvalidParty
+        );
         require!(
             ctx.accounts.fee_recipient.key() != ctx.accounts.buyer.key()
                 && ctx.accounts.fee_recipient.key() != ctx.accounts.merchant.key(),
             EscrowError::InvalidParty
         );
-        require!(
-            arbiters[0] != arbiters[1]
-                && arbiters[0] != arbiters[2]
-                && arbiters[1] != arbiters[2],
-            EscrowError::DuplicateArbiter
-        );
-        require!(
-            !arbiters.contains(&Pubkey::default()),
-            EscrowError::InvalidArbiter
-        );
-
         let expected = canonical_receipt(
             &order_id,
             &ctx.accounts.buyer.key(),
@@ -70,7 +88,7 @@ pub mod wegistics_escrow {
         order.proof_expires_at = proof_expires_at;
         order.refund_after = refund_after;
         order.proof_commitment = proof_commitment;
-        order.arbiters = arbiters;
+        order.arbiters = ctx.accounts.config.arbiters;
         order.state = OrderState::AwaitingFunding;
         order.bump = ctx.bumps.order;
 
@@ -92,12 +110,15 @@ pub mod wegistics_escrow {
             ctx.accounts.order.state == OrderState::AwaitingFunding,
             EscrowError::InvalidState
         );
-        let total = ctx.accounts.order.amount
+        let total = ctx
+            .accounts
+            .order
+            .amount
             .checked_add(ctx.accounts.order.fee)
             .ok_or(EscrowError::ArithmeticOverflow)?;
         token::transfer_checked(
             CpiContext::new(
-                ctx.accounts.token_program.to_account_info(),
+                ctx.accounts.token_program.key(),
                 TransferChecked {
                     from: ctx.accounts.buyer_token_account.to_account_info(),
                     mint: ctx.accounts.mint.to_account_info(),
@@ -110,14 +131,14 @@ pub mod wegistics_escrow {
         )?;
 
         ctx.accounts.order.state = OrderState::Funded;
-        emit!(OrderFunded { order_id: ctx.accounts.order.order_id, amount: total });
+        emit!(OrderFunded {
+            order_id: ctx.accounts.order.order_id,
+            amount: total
+        });
         Ok(())
     }
 
-    pub fn release_with_receipt(
-        ctx: Context<ReleaseOrder>,
-        receipt: Vec<u8>,
-    ) -> Result<()> {
+    pub fn release_with_receipt(ctx: Context<ReleaseOrder>, receipt: Vec<u8>) -> Result<()> {
         let order = &ctx.accounts.order;
         require!(order.state == OrderState::Funded, EscrowError::InvalidState);
         require!(
@@ -136,8 +157,15 @@ pub mod wegistics_escrow {
             hash(&receipt).to_bytes() == order.proof_commitment,
             EscrowError::InvalidReceipt
         );
+        verify_receipt_signature(
+            &ctx.accounts.instructions.to_account_info(),
+            &order.buyer,
+            &receipt,
+        )?;
 
         let order_id = order.order_id;
+        let amount = order.amount;
+        let fee = order.fee;
         let bump = [order.bump];
         let signer_seeds: &[&[u8]] = &[ORDER_SEED, order_id.as_ref(), &bump];
         let signer = &[signer_seeds];
@@ -148,12 +176,16 @@ pub mod wegistics_escrow {
             &ctx.accounts.merchant_token_account,
             &ctx.accounts.fee_token_account,
             &ctx.accounts.order,
-            order.amount,
-            order.fee,
+            amount,
+            fee,
             signer,
         )?;
         ctx.accounts.order.state = OrderState::Released;
-        emit!(OrderReleased { order_id, amount: order.amount, fee: order.fee });
+        emit!(OrderReleased {
+            order_id,
+            amount,
+            fee
+        });
         Ok(())
     }
 
@@ -170,16 +202,19 @@ pub mod wegistics_escrow {
             EscrowError::DisputeWindowClosed
         );
         order.state = OrderState::Disputed;
-        emit!(DisputeOpened { order_id: order.order_id, opened_by: caller });
+        emit!(DisputeOpened {
+            order_id: order.order_id,
+            opened_by: caller
+        });
         Ok(())
     }
 
-    pub fn resolve_dispute(
-        ctx: Context<ResolveDispute>,
-        outcome: DisputeOutcome,
-    ) -> Result<()> {
+    pub fn resolve_dispute(ctx: Context<ResolveDispute>, outcome: DisputeOutcome) -> Result<()> {
         let order = &ctx.accounts.order;
-        require!(order.state == OrderState::Disputed, EscrowError::InvalidState);
+        require!(
+            order.state == OrderState::Disputed,
+            EscrowError::InvalidState
+        );
         let provided = [
             ctx.accounts.arbiter_one.to_account_info(),
             ctx.accounts.arbiter_two.to_account_info(),
@@ -196,7 +231,10 @@ pub mod wegistics_escrow {
                 }
             }
         }
-        require!(approvals >= ARBITER_THRESHOLD, EscrowError::MultisigThresholdNotMet);
+        require!(
+            approvals >= ARBITER_THRESHOLD,
+            EscrowError::MultisigThresholdNotMet
+        );
 
         let order_id = order.order_id;
         let order_amount = order.amount;
@@ -246,7 +284,9 @@ pub mod wegistics_escrow {
             Clock::get()?.unix_timestamp > order.refund_after,
             EscrowError::RefundNotAvailable
         );
-        let total = order.amount.checked_add(order.fee)
+        let total = order
+            .amount
+            .checked_add(order.fee)
             .ok_or(EscrowError::ArithmeticOverflow)?;
         let order_id = order.order_id;
         let bump = [order.bump];
@@ -262,7 +302,10 @@ pub mod wegistics_escrow {
             signer,
         )?;
         ctx.accounts.order.state = OrderState::Refunded;
-        emit!(OrderRefunded { order_id, amount: total });
+        emit!(OrderRefunded {
+            order_id,
+            amount: total
+        });
         Ok(())
     }
 }
@@ -274,10 +317,95 @@ fn canonical_receipt(
     amount: u64,
     expires_at: i64,
 ) -> String {
-    let order_id_hex = order_id.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
+    let order_id_hex = order_id
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>();
     format!(
         "wegistics:delivery-receipt:v1\n{order_id_hex}\n{buyer}\n{merchant}\n{amount}\n{expires_at}"
     )
+}
+
+fn validate_arbiters(arbiters: &[Pubkey; ARBITER_COUNT]) -> Result<()> {
+    require!(
+        arbiters[0] != arbiters[1] && arbiters[0] != arbiters[2] && arbiters[1] != arbiters[2],
+        EscrowError::DuplicateArbiter
+    );
+    require!(
+        !arbiters.contains(&Pubkey::default()),
+        EscrowError::InvalidArbiter
+    );
+    Ok(())
+}
+
+fn verify_receipt_signature(
+    instructions: &AccountInfo,
+    buyer: &Pubkey,
+    message: &[u8],
+) -> Result<()> {
+    let current_index = load_current_index_checked(instructions)
+        .map_err(|_| error!(EscrowError::InvalidReceipt))?;
+    require!(current_index > 0, EscrowError::InvalidReceipt);
+    let verification = load_instruction_at_checked((current_index - 1) as usize, instructions)
+        .map_err(|_| error!(EscrowError::InvalidReceipt))?;
+
+    require!(
+        verification.program_id == ED25519_PROGRAM_ID,
+        EscrowError::InvalidReceipt
+    );
+    require!(
+        verification.data.len() >= ED25519_OFFSETS_LEN
+            && verification.data[0] == 1
+            && verification.data[1] == 0,
+        EscrowError::InvalidReceipt
+    );
+
+    let signature_offset = read_instruction_u16(&verification.data, 2)? as usize;
+    let signature_instruction_index = read_instruction_u16(&verification.data, 4)?;
+    let public_key_offset = read_instruction_u16(&verification.data, 6)? as usize;
+    let public_key_instruction_index = read_instruction_u16(&verification.data, 8)?;
+    let message_offset = read_instruction_u16(&verification.data, 10)? as usize;
+    let message_size = read_instruction_u16(&verification.data, 12)? as usize;
+    let message_instruction_index = read_instruction_u16(&verification.data, 14)?;
+
+    require!(
+        signature_instruction_index == u16::MAX
+            && public_key_instruction_index == u16::MAX
+            && message_instruction_index == u16::MAX
+            && message_size == message.len(),
+        EscrowError::InvalidReceipt
+    );
+
+    let signature_end = signature_offset
+        .checked_add(ED25519_SIGNATURE_LEN)
+        .ok_or_else(|| error!(EscrowError::InvalidReceipt))?;
+    let public_key_end = public_key_offset
+        .checked_add(ED25519_PUBLIC_KEY_LEN)
+        .ok_or_else(|| error!(EscrowError::InvalidReceipt))?;
+    let message_end = message_offset
+        .checked_add(message_size)
+        .ok_or_else(|| error!(EscrowError::InvalidReceipt))?;
+
+    require!(
+        verification
+            .data
+            .get(signature_offset..signature_end)
+            .is_some()
+            && verification.data.get(public_key_offset..public_key_end) == Some(buyer.as_ref())
+            && verification.data.get(message_offset..message_end) == Some(message),
+        EscrowError::InvalidReceipt
+    );
+    Ok(())
+}
+
+fn read_instruction_u16(data: &[u8], offset: usize) -> Result<u16> {
+    let end = offset
+        .checked_add(2)
+        .ok_or_else(|| error!(EscrowError::InvalidReceipt))?;
+    let bytes = data
+        .get(offset..end)
+        .ok_or_else(|| error!(EscrowError::InvalidReceipt))?;
+    Ok(u16::from_le_bytes([bytes[0], bytes[1]]))
 }
 
 fn payout<'info>(
@@ -292,11 +420,23 @@ fn payout<'info>(
     signer: &[&[&[u8]]],
 ) -> Result<()> {
     transfer_from_vault(
-        token_program, mint, vault, merchant_token_account, order, amount, signer,
+        token_program,
+        mint,
+        vault,
+        merchant_token_account,
+        order,
+        amount,
+        signer,
     )?;
     if fee > 0 {
         transfer_from_vault(
-            token_program, mint, vault, fee_token_account, order, fee, signer,
+            token_program,
+            mint,
+            vault,
+            fee_token_account,
+            order,
+            fee,
+            signer,
         )?;
     }
     Ok(())
@@ -313,7 +453,7 @@ fn transfer_from_vault<'info>(
 ) -> Result<()> {
     token::transfer_checked(
         CpiContext::new_with_signer(
-            token_program.to_account_info(),
+            token_program.key(),
             TransferChecked {
                 from: vault.to_account_info(),
                 mint: mint.to_account_info(),
@@ -328,8 +468,25 @@ fn transfer_from_vault<'info>(
 }
 
 #[derive(Accounts)]
+pub struct InitializeConfig<'info> {
+    #[account(
+        init,
+        payer = authority,
+        space = 8 + Config::INIT_SPACE,
+        seeds = [CONFIG_SEED],
+        bump
+    )]
+    pub config: Account<'info, Config>,
+    #[account(mut, address = DEPLOY_AUTHORITY)]
+    pub authority: Signer<'info>,
+    pub system_program: Program<'info, System>,
+}
+
+#[derive(Accounts)]
 #[instruction(order_id: [u8; ORDER_ID_LEN])]
 pub struct InitializeOrder<'info> {
+    #[account(seeds = [CONFIG_SEED], bump = config.bump)]
+    pub config: Account<'info, Config>,
     #[account(
         init,
         payer = merchant,
@@ -342,7 +499,9 @@ pub struct InitializeOrder<'info> {
     pub buyer: UncheckedAccount<'info>,
     /// CHECK: The fee recipient key is immutable and payout token-account ownership is checked.
     pub fee_recipient: UncheckedAccount<'info>,
+    #[account(address = DEVNET_USDC_MINT)]
     pub mint: Account<'info, Mint>,
+    #[account(mut)]
     pub merchant: Signer<'info>,
     pub system_program: Program<'info, System>,
 }
@@ -352,6 +511,7 @@ pub struct FundOrder<'info> {
     #[account(mut, has_one = buyer, has_one = mint, seeds = [ORDER_SEED, order.order_id.as_ref()], bump = order.bump)]
     pub order: Account<'info, Order>,
     pub buyer: Signer<'info>,
+    #[account(address = DEVNET_USDC_MINT)]
     pub mint: Account<'info, Mint>,
     #[account(mut, associated_token::mint = mint, associated_token::authority = buyer)]
     pub buyer_token_account: Account<'info, TokenAccount>,
@@ -372,7 +532,11 @@ pub struct ReleaseOrder<'info> {
     /// CHECK: Key and associated-token-account authority are constrained to the order fee recipient.
     #[account(address = order.fee_recipient)]
     pub fee_recipient: UncheckedAccount<'info>,
+    #[account(address = DEVNET_USDC_MINT)]
     pub mint: Account<'info, Mint>,
+    /// CHECK: The address is constrained to Solana's instructions sysvar.
+    #[account(address = INSTRUCTIONS_SYSVAR_ID)]
+    pub instructions: UncheckedAccount<'info>,
     #[account(mut, associated_token::mint = mint, associated_token::authority = order)]
     pub vault: Account<'info, TokenAccount>,
     #[account(mut, associated_token::mint = mint, associated_token::authority = merchant)]
@@ -393,6 +557,7 @@ pub struct OpenDispute<'info> {
 pub struct ResolveDispute<'info> {
     #[account(mut, has_one = mint, seeds = [ORDER_SEED, order.order_id.as_ref()], bump = order.bump)]
     pub order: Account<'info, Order>,
+    #[account(address = DEVNET_USDC_MINT)]
     pub mint: Account<'info, Mint>,
     /// CHECK: Signer status and membership in the order's arbiter set are verified in the handler.
     pub arbiter_one: UncheckedAccount<'info>,
@@ -427,12 +592,21 @@ pub struct RefundExpired<'info> {
     /// CHECK: The buyer address is checked against immutable order data; expiry refund is permissionless.
     #[account(address = order.buyer)]
     pub buyer: UncheckedAccount<'info>,
+    #[account(address = DEVNET_USDC_MINT)]
     pub mint: Account<'info, Mint>,
     #[account(mut, associated_token::mint = mint, associated_token::authority = order)]
     pub vault: Account<'info, TokenAccount>,
     #[account(mut, associated_token::mint = mint, associated_token::authority = buyer)]
     pub buyer_token_account: Account<'info, TokenAccount>,
     pub token_program: Program<'info, Token>,
+}
+
+#[account]
+#[derive(InitSpace)]
+pub struct Config {
+    pub authority: Pubkey,
+    pub arbiters: [Pubkey; ARBITER_COUNT],
+    pub bump: u8,
 }
 
 #[account]
