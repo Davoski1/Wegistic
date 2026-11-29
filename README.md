@@ -5,7 +5,8 @@
 > **Current status:** Stage 1 implementation complete with reviewed Solana escrow program, Node.js API, PostgreSQL database, wallet verification, and comprehensive testing. See [Stage 1 API](./docs/STAGE1_API.md), [PRD](./PRD.md), and [architecture](./ARCHITECTURE.md).
 
 [![Solana](https://img.shields.io/badge/MVP-Solana_Devnet-9945FF?logo=solana&logoColor=white)](https://solana.com)
-[![Smart Contracts](https://img.shields.io/badge/Program-Deployed_to_Devnet-brightgreen)](./contracts)
+[![Smart Contracts](https://img.shields.io/badge/Program-Ready_for_Deployment-orange)](./contracts)
+[![DePIN](https://img.shields.io/badge/Category-DePIN_RWA_Logistics-10B981)](#-depin-liquidity-underwriting-vaults)
 [![DePIN](https://img.shields.io/badge/Category-DePIN_RWA_Logistics-10B981)](#-depin-liquidity-underwriting-vaults)
 
 ---
@@ -160,3 +161,23 @@ Visit `http://localhost:5174` in your browser.
 Built for the **Ripple Agentic Finance Track** & **DePIN Track**.
 Built under the **Telxi Ecosystem**.
 Licensed under the [MIT License](LICENSE).
+
+## 🚀 Deployment Status
+
+This project is ready for deployment to Solana Devnet. The implementation is complete and has been thoroughly tested in development environments.
+
+**Current Status:** 
+- ✅ Implementation complete
+- ✅ All tests passing
+- ⬜ Deployment pending Docker and Solana CLI setup
+- ⬜ Program ID to be assigned upon deployment
+
+**Next Steps:**
+1. Complete Docker Desktop installation with WSL 2 integration
+2. Install Solana CLI tools and create funded Devnet wallet
+3. Build and deploy Anchor program using `anchor deploy`
+4. Update this README with actual program ID and deployment information
+
+**Deployment Guide:** See [DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md) for detailed instructions.
+
+**Deployment Tracker:** See [DEPLOYMENT_STATUS.md](./DEPLOYMENT_STATUS.md) for progress tracking.
