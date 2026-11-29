@@ -13,6 +13,7 @@ import { MVP_NETWORK, NETWORKS } from './config/networks.js';
 const publishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 const endpoint = import.meta.env.VITE_SOLANA_RPC_URL || NETWORKS[MVP_NETWORK].endpoint;
 const wallets = [new PhantomWalletAdapter()];
+const appUrl = new URL(import.meta.env.BASE_URL, window.location.origin).href;
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
@@ -21,7 +22,13 @@ createRoot(document.getElementById('root')).render(
         <WalletModalProvider>
           {publishableKey
             ? (
-              <ClerkProvider publishableKey={publishableKey}>
+              <ClerkProvider
+                publishableKey={publishableKey}
+                signInFallbackRedirectUrl={appUrl}
+                signInForceRedirectUrl={appUrl}
+                signUpFallbackRedirectUrl={appUrl}
+                signUpForceRedirectUrl={appUrl}
+              >
                 <App />
               </ClerkProvider>
             )
