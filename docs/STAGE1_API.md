@@ -16,7 +16,7 @@ The wallet binding table has no write route yet. Clerk account identity is not p
 
 ## Stage 1 Status: In Progress
 
-The current implementation is a foundation, not a deployed escrow system. The API has Clerk authentication, initial order/transaction routes, PostgreSQL schema, and unit tests for validation/authentication/state rules. A first Anchor program draft exists, but there is no verified SBF build, generated IDL, Devnet deployment, or end-to-end Devnet test.
+We have built an API foundation with Clerk authentication, initial order/transaction routes, a PostgreSQL schema, and unit tests for validation, authentication, and state rules. The API itself is not deployed, and our full escrow flow is not yet verified end-to-end. We built and deployed the Anchor escrow program to Devnet at `Hb3nnddWaVAnNF8PPN3xsSNTN8pn9nS9qURg3qMsqU2e`; its one-time arbiter configuration remains uninitialized, and we have not completed an end-to-end Devnet transaction test.
 
 Still required: verify buyer-signed receipt instructions on-chain, pin the official Devnet USDC mint, configure independent 2-of-3 arbiters, add executable contract tests, verify wallet ownership if the API relies on wallet identity, implement finalized-chain reconciliation, and connect the frontend to wallet-signed on-chain actions. Database integration tests and an outbox worker are also not present. Until those checks pass, do not claim funds were escrowed or settled, and keep production financial controls disabled.
 
