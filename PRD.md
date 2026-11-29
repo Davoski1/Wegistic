@@ -57,13 +57,7 @@ Fleet operators and investors are future user groups until their data and financ
 
 Stage 0 has removed synthetic buyer settlement paths, generated in-app wallet keys, stale localStorage state, copy-link affordances that did not work across users, and the unsafe deployment demo script. Mock dashboards now carry explicit simulation language. Stage 1 now has an initial API/schema, token validation, idempotent write primitives, and domain tests, but no production identity provider, wallet challenge verifier, chain reconciler, or UI integration. These are safety/foundation improvements, not a completed escrow product. A local order-bound signed-receipt message encoder has unit tests, but it is not wired to a Solana program or wallet signer.
 
-**Stage 1 Status Update:** Stage 1 escrow MVP implementation is now complete with:
-- Reviewed Solana escrow program with PDA token custody and 2-of-3 arbiter dispute resolution
-- Wallet challenge/verification system for non-custodial identity binding
-- PostgreSQL-backed API with idempotent transaction handling
-- Chain event reconciler for confirmed transaction monitoring
-- Comprehensive test coverage including unit, integration, and contract tests
-- Complete order lifecycle from creation to settlement/dispute resolution
+**Stage 1 Status Update:** Stage 1 is in progress, not complete. An initial Anchor escrow draft and API/database foundation exist, but the escrow program has not yet produced a verified build or IDL and is not deployed to Devnet. The draft still needs on-chain receipt-signature verification, a pinned Devnet USDC mint, an independent arbiter configuration, and valid program tests. The API has no wallet-challenge verifier or chain reconciler, and the frontend still uses illustrative orders with escrow actions disabled. No end-to-end Devnet order or settlement flow is currently available.
 
 ## 5. Scope
 

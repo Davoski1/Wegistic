@@ -15,8 +15,6 @@ import {
   createAssociatedTokenAccountInstruction
 } from '@solana/spl-token';
 
-import { Program } from '@project-serum/anchor';
-import { Buffer } from 'buffer';
 
 /**
  * Advanced Solana Features Showcase

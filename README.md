@@ -1,12 +1,11 @@
-# Wegistics - Complete Solana Escrow System
+# Wegistics - Solana Delivery Escrow
 
-> **Production-ready escrow solution built on Solana Devnet**
+> **Rust/Anchor escrow program for delivery-linked payments. Devnet deployment is pending.**
 
-> **Current status:** Stage 1 implementation complete with reviewed Solana escrow program, Node.js API, PostgreSQL database, wallet verification, and comprehensive testing. See [Stage 1 API](./docs/STAGE1_API.md), [PRD](./PRD.md), and [architecture](./ARCHITECTURE.md).
+> **Current status:** The Solana program source and configured program ID are present, but the program is not deployed on Devnet and live escrow transactions are not available. IDL generation is still pending. See [deployment guide](./DEPLOYMENT_GUIDE.md), [PRD](./PRD.md), and [architecture](./ARCHITECTURE.md).
 
 [![Solana](https://img.shields.io/badge/MVP-Solana_Devnet-9945FF?logo=solana&logoColor=white)](https://solana.com)
-[![Smart Contracts](https://img.shields.io/badge/Program-Ready_for_Deployment-orange)](./contracts)
-[![DePIN](https://img.shields.io/badge/Category-DePIN_RWA_Logistics-10B981)](#-depin-liquidity-underwriting-vaults)
+[![Smart Contracts](https://img.shields.io/badge/Program-Deployment_Pending-orange)](./contracts/wegistics_escrow)
 [![DePIN](https://img.shields.io/badge/Category-DePIN_RWA_Logistics-10B981)](#-depin-liquidity-underwriting-vaults)
 
 ---
@@ -26,7 +25,7 @@ Wegistics explores whether conditional escrow, order-bound delivery proof, and a
 
 ## 🏛️ System Architecture
 
-The following diagram is an **aspirational concept**, not the current runtime architecture. Agent automation, rider GPS, physical seal provisioning, escrow enforcement, payment channels, vaults, and dispute arbitration shown below are not implemented. See [the verified current and proposed architecture](./ARCHITECTURE.md).
+The following diagram is an **aspirational concept**, not the current runtime architecture. The Rust/Anchor escrow program exists but is not deployed to Devnet. Agent automation, rider GPS, physical seal provisioning, payment channels, vaults, and dispute arbitration shown below are not implemented. See [the verified current and proposed architecture](./ARCHITECTURE.md).
 
 Wegistics is engineered across three clean, decoupled tiers:
 
@@ -50,7 +49,7 @@ flowchart TD
     end
 
     subgraph TIER3["3. PROPOSED SOLANA PROGRAM LAYER"]
-        Escrow["Solana escrow program (not implemented)"]:::solana
+        Escrow["Solana escrow program (Devnet deployment pending)"]:::solana
         PayChannel["Rider payouts (future concept)"]:::solana
         Vault["Liquidity vault (future concept)"]:::solana
         MultiSig["Dispute authority / threshold policy (design required)"]:::dispute
@@ -78,6 +77,7 @@ flowchart TD
 ```
 wegistics/
 ├── contracts/                        # Blockchain & Protocol Smart Contracts
+│   ├── wegistics_escrow/             # Rust/Anchor Solana escrow program (Devnet deployment pending)
 │   ├── xrpl-hooks/                   # Inactive, unreviewed XRPL draft
 │   │   └── escrow_seal_hook.c
 │   ├── soroban-rust/                 # Inactive, unreviewed Soroban draft
@@ -93,7 +93,7 @@ wegistics/
 └── README.md
 ```
 
-There is currently no Solana program or backend in the repository.
+The Rust/Anchor Solana program is in `contracts/wegistics_escrow/`. It is not yet deployed on Devnet; the configured program ID is listed in the deployment status below.
 
 ---
 
@@ -132,8 +132,8 @@ Investment, yield, insurance, and fleet allocation are out of MVP scope. Figures
 
 * **Frontend:** React 19, Vite, Tailwind CSS, and Lucide icons with full wallet adapter integration.
 * **Backend:** Node.js API with PostgreSQL database, Clerk authentication, and comprehensive testing.
-* **On-chain work:** Reviewed Solana escrow program with order-derived accounts, buyer-authorized token escrow, order-bound proof verification, expiry/refund mechanisms, and 2-of-3 dispute resolution. Deployed to Devnet.
-* **Advanced Solana Features:** Extensive use of @solana/web3.js, @solana/spl-token, @project-serum/anchor, and wallet adapter libraries.
+* **On-chain work:** Rust/Anchor Solana program source includes order-derived accounts, buyer-authorized token escrow, order-bound proof verification, expiry/refund mechanisms, and 2-of-3 dispute resolution. Devnet deployment is pending; these flows are not live.
+* **Solana libraries:** The program uses Anchor and Solana libraries; the web client uses `@solana/web3.js`, `@solana/spl-token`, `@coral-xyz/anchor`, and wallet-adapter libraries.
 
 ---
 
@@ -164,19 +164,28 @@ Licensed under the [MIT License](LICENSE).
 
 ## 🚀 Deployment Status
 
-This project is ready for deployment to Solana Devnet. The implementation is complete and has been thoroughly tested in development environments.
+**Configured Solana program ID:** `Hb3nnddWaVAnNF8PPN3xsSNTN8pn9nS9qURg3qMsqU2e`
 
-**Current Status:** 
-- ✅ Implementation complete
-- ✅ All tests passing
-- ⬜ Deployment pending Docker and Solana CLI setup
-- ⬜ Program ID to be assigned upon deployment
+This is the program ID configured in the Rust source and Anchor workspace; it is **not a confirmed Devnet deployment address yet**. A Devnet RPC lookup currently reports that no account exists at this address. Do not treat the escrow as live or send funds to it.
+
+**Current deployment status:**
+- Rust/Anchor program source and configured ID: present
+- Devnet deployment: pending
+- Generated Anchor IDL and host-side types: pending
+- Escrow configuration: pending deployment and three distinct arbiter public keys
+- Live escrow transactions: unavailable
+
+After deployment, verify the account with:
+```bash
+solana program show Hb3nnddWaVAnNF8PPN3xsSNTN8pn9nS9qURg3qMsqU2e --url devnet
+```
+Only then update this section to call the ID a deployed address and include the confirmed deployment transaction or slot.
 
 **Next Steps:**
-1. Complete Docker Desktop installation with WSL 2 integration
-2. Install Solana CLI tools and create funded Devnet wallet
-3. Build and deploy Anchor program using `anchor deploy`
-4. Update this README with actual program ID and deployment information
+1. Complete Anchor IDL generation and verify the generated IDL matches the configured program ID.
+2. Deploy the program to Devnet and verify it through Devnet RPC.
+3. Initialize the one-time escrow configuration with three distinct arbiter addresses.
+4. Verify the wallet-signed escrow flows before describing them as live.
 
 **Deployment Guide:** See [DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md) for detailed instructions.
 

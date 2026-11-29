@@ -1,5 +1,6 @@
 import React from 'react';
 import { NETWORKS } from '../config/networks';
+import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
 
 export default function Navbar({ activeRole, setActiveRole, currentNetwork }) {
   const roles = [
@@ -40,6 +41,8 @@ export default function Navbar({ activeRole, setActiveRole, currentNetwork }) {
               {netConfig.name}
             </span>
           </div>
+
+          <WalletMultiButton className="!h-9 !text-xs" />
 
           <div className="flex items-center bg-[#F5F5F5] p-1 rounded-lg border border-[#E5E5E5] overflow-x-auto">
             {roles.map((r) => {

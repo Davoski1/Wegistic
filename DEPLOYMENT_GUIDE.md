@@ -115,6 +115,15 @@ cd web
 npm run dev
 ```
 
+### GitHub Pages Clerk Configuration
+
+The GitHub Pages workflow builds a static bundle, so local `.env.local` values are not available to it.
+In the repository, open **Settings → Secrets and variables → Actions → Variables** and add
+`VITE_CLERK_PUBLISHABLE_KEY` with the Clerk **publishable** key (`pk_test_...` or `pk_live_...`).
+Then rerun **Deploy Wegistics to GitHub Pages**. The workflow now fails instead of publishing a
+bundle that cannot initialize Clerk when this variable is missing. Never use a Clerk secret key
+for a `VITE_*` variable; Vite embeds those values in the public browser bundle.
+
 ### Troubleshooting
 
 **Docker Issues:**
