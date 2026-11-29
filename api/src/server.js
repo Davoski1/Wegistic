@@ -362,7 +362,7 @@ if (process.env.NODE_ENV !== 'test') {
   if (!process.env.DATABASE_URL || !verifyClerkToken) {
     throw new Error('DATABASE_URL and valid Clerk JWT configuration are required.');
   }
-  const port = Number(process.env.API_PORT ?? 3000);
+  const port = Number(process.env.PORT ?? process.env.API_PORT ?? 3000);
   server.listen(port, () => console.log(JSON.stringify({ event: 'api_listening', port })));
   
   // Start reconciliation worker

@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: wegistics-api
+    runtime: node
+    plan: free
+    region: oregon
+    rootDir: api
+    buildCommand: npm ci
+    startCommand: npm run db:migrate && npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: wegistics-db
+          property: connectionString
+      - key: CLERK_ISSUER
+        sync: false
+      - key: CLERK_JWKS_URL
+        sync: false
+      - key: CLERK_AUTHORIZED_PARTIES
+        value: https://davoski1.github.io
+      - key: CLERK_MERCHANT_USER_IDS
+        value: ""
+      - key: CLERK_BUYER_USER_IDS
+        value: ""
+      - key: CLERK_OPERATIONS_USER_IDS
+        value: ""
+
+databases:
+  - name: wegistics-db
+    plan: free
+    region: oregon
+    databaseName: wegistics
+    user: wegistics
+    ipAllowList: []
