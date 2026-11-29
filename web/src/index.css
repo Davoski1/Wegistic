@@ -1,26 +1,73 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
 :root {
   --brand-highlight: #8F0CD1;
-  --brand-primary:   #7006B7;
-  --brand-dark:      #550592;
-  --brand-subtle:    #F3E8FF;
-  --brand-accent:    #DDD6FE;
+  --brand-primary: #7006B7;
+  --brand-dark: #550592;
+  --brand-subtle: #F3E8FF;
+  --brand-accent: #DDD6FE;
 
-  --bg-primary:      #FFFFFF;
-  --bg-secondary:    #F5F5F5;
-  --text-primary:    #171717;
-  --text-secondary:  #737373;
-  --border-color:    #E5E5E5;
+  --bg-primary: #FFFFFF;
+  --bg-secondary: #FAFAFA;
+  --text-primary: #171717;
+  --text-secondary: #737373;
+  --border-color: #E5E5E5;
+}
+
+html {
+  min-width: 320px;
+  background: var(--bg-secondary);
 }
 
 body {
-  background-color: #FFFFFF;
-  color: #171717;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  min-width: 320px;
+  margin: 0;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button:not(:disabled),
+[role='button']:not(:disabled) {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--brand-accent);
+  color: var(--brand-dark);
 }
 
 .font-wordmark {
   font-family: 'Bebas Neue', sans-serif;
+}
+
+header .wallet-adapter-button-trigger {
+  min-height: 2.5rem;
+  border: 1px solid var(--brand-accent);
+  border-radius: 0.5rem;
+  background: var(--brand-subtle);
+  color: var(--brand-primary);
+  box-shadow: none;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding-inline: 0.75rem;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+header .wallet-adapter-button-trigger:hover {
+  background: var(--brand-accent);
+  color: var(--brand-dark);
 }
