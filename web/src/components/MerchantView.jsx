@@ -1,32 +1,15 @@
 import React, { useState } from 'react';
-import { PlusCircle, QrCode, Copy, Check, ShieldCheck, ExternalLink, Zap } from 'lucide-react';
-import { getChainService } from '../services/chainService';
-import { NETWORKS } from '../config/networks';
+import { PlusCircle, QrCode, ShieldCheck, ExternalLink } from 'lucide-react';
+import { MVP_NETWORK, NETWORKS } from '../config/networks';
 
-export default function MerchantView({ orders, setOrders, merchantWallet, setMerchantWallet, currentNetwork = 'solana' }) {
+export default function MerchantView({ orders, setOrders, currentNetwork = MVP_NETWORK }) {
   const [itemTitle, setItemTitle] = useState('');
   const [amountNgn, setAmountNgn] = useState('');
   const [buyerPhone, setBuyerPhone] = useState('');
   const [buyerAddress, setBuyerAddress] = useState('');
-  const [copiedId, setCopiedId] = useState(null);
   const [linkingSealId, setLinkingSealId] = useState(null);
   const [manualSerial, setManualSerial] = useState('');
-  const [isFundingWallet, setIsFundingWallet] = useState(false);
-
-  const netConfig = NETWORKS[currentNetwork] || NETWORKS.solana;
-
-  const handleFundMerchantWallet = async () => {
-    setIsFundingWallet(true);
-    try {
-      const chainService = getChainService(currentNetwork);
-      const wallet = await chainService.generateAndFundWallet();
-      setMerchantWallet(wallet);
-    } catch (err) {
-      console.error('Merchant faucet funding error:', err);
-    } finally {
-      setIsFundingWallet(false);
-    }
-  };
+  const netConfig = NETWORKS[currentNetwork];
 
   const handleCreateOrder = (e) => {
     e.preventDefault();
@@ -52,7 +35,7 @@ export default function MerchantView({ orders, setOrders, merchantWallet, setMer
       buyerPhone: buyerPhone || "+234 812 000 0000",
       buyerAddress: buyerAddress || "Lekki, Lagos",
       merchantName: "Lagos Merchant Hub",
-      merchantAddress: merchantWallet?.address || netConfig.sampleAddress,
+      merchantAddress: '',
       riderName: "Pending Dispatch",
       sealLinked: false,
       sealSerial: null,
@@ -91,63 +74,25 @@ export default function MerchantView({ orders, setOrders, merchantWallet, setMer
     setManualSerial('');
   };
 
-  const copyCheckoutLink = (orderId) => {
-    const link = `${window.location.origin}/?order=${orderId}&role=buyer`;
-    navigator.clipboard.writeText(link);
-    setCopiedId(orderId);
-    setTimeout(() => setCopiedId(null), 2000);
-  };
-
   return (
     <div className="space-y-8">
       
-      {/* Hero Banner with Multi-Chain Merchant Faucet Wallet */}
+      {/* Demo-only merchant overview */}
       <div className="bg-[#FAF7FF] border border-[#DDD6FE] rounded-2xl p-6">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#7006B7] bg-[#F3E8FF] px-2.5 py-1 rounded-full border border-[#DDD6FE]">
-                Merchant Portal
+              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-900 bg-amber-100 px-2.5 py-1 rounded-full border border-amber-300">
+                Demo only
               </span>
               <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${netConfig.badgeColor}`}>
-                Active: {netConfig.name}
+                Target: {netConfig.name}
               </span>
             </div>
-            <h1 className="text-2xl font-bold text-[#171717] mt-2">Zero-Risk Pay on Delivery Escrow</h1>
+            <h1 className="text-2xl font-bold text-[#171717] mt-2">Order creation prototype</h1>
             <p className="text-sm text-[#737373] mt-1 max-w-xl">
-              Create instant payment links for WhatsApp & Instagram buyers. Package items with tamper-evident seals and get underwritten by DePIN liquidity vaults.
+              Orders are stored only in this browser session. Checkout links do not share order data and cannot collect payment.
             </p>
-          </div>
-
-          <div className="bg-white border border-[#DDD6FE] p-3 rounded-xl shadow-sm text-right min-w-[220px]">
-            <span className="text-[11px] font-semibold text-[#737373] block">Merchant Settlement Wallet</span>
-            {merchantWallet ? (
-              <div>
-                <span className="text-xs font-mono font-bold text-[#7006B7] block truncate max-w-[200px]" title={merchantWallet.address}>
-                  {merchantWallet.address.substring(0, 8)}...{merchantWallet.address.substring(merchantWallet.address.length - 6)}
-                </span>
-                <div className="flex items-center justify-end gap-2 mt-0.5">
-                  <span className="text-[11px] text-[#10B981] font-semibold">
-                    {merchantWallet.balance} {merchantWallet.network === 'solana' ? 'SOL' : netConfig.currency}
-                  </span>
-                  <button
-                    onClick={() => setMerchantWallet(null)}
-                    className="text-[10px] text-[#737373] hover:text-rose-600 underline"
-                  >
-                    Disconnect
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <button
-                onClick={handleFundMerchantWallet}
-                disabled={isFundingWallet}
-                className="mt-1 bg-[#7006B7] hover:bg-[#8F0CD1] text-white text-[11px] font-semibold px-2.5 py-1 rounded-md flex items-center gap-1.5 ml-auto transition-all"
-              >
-                <Zap className="w-3.5 h-3.5" />
-                {isFundingWallet ? 'Funding from Faucet...' : `Connect ${netConfig.currency} Wallet`}
-              </button>
-            )}
           </div>
         </div>
       </div>
@@ -158,7 +103,7 @@ export default function MerchantView({ orders, setOrders, merchantWallet, setMer
         <div className="lg:col-span-1 bg-[#F5F5F5] border border-[#E5E5E5] rounded-xl p-6 h-fit">
           <h2 className="text-base font-bold text-[#171717] mb-4 flex items-center gap-2">
             <PlusCircle className="w-5 h-5 text-[#7006B7]" />
-            Step 1: Generate Order Link
+            Step 1: Create a local demo order
           </h2>
 
           <form onSubmit={handleCreateOrder} className="space-y-4">
@@ -186,7 +131,7 @@ export default function MerchantView({ orders, setOrders, merchantWallet, setMer
               />
               {amountNgn && (
                 <span className="text-[11px] text-[#7006B7] font-medium mt-1 block">
-                  &asymp; {currentNetwork === 'solana' ? (amountNgn / netConfig.fiatRate).toFixed(3) : (amountNgn / netConfig.fiatRate).toFixed(1)} {netConfig.currency} on {netConfig.name}
+                      Illustrative estimate only: &asymp; {(amountNgn / netConfig.fiatRate).toFixed(1)} {netConfig.currency}
                 </span>
               )}
             </div>
@@ -217,7 +162,7 @@ export default function MerchantView({ orders, setOrders, merchantWallet, setMer
               type="submit"
               className="w-full bg-[#7006B7] hover:bg-[#8F0CD1] text-white py-2.5 rounded-lg text-sm font-semibold transition-all shadow-md flex items-center justify-center gap-2"
             >
-              Generate Wegistics Link
+              Create demo order (not payable)
             </button>
           </form>
         </div>
@@ -225,13 +170,13 @@ export default function MerchantView({ orders, setOrders, merchantWallet, setMer
         {/* Orders Feed & Seal Management */}
         <div className="lg:col-span-2 space-y-4">
           <div className="flex justify-between items-center">
-            <h2 className="text-base font-bold text-[#171717]">Active Shipments & Escrows</h2>
+            <h2 className="text-base font-bold text-[#171717]">Local demo orders</h2>
             <span className="text-xs text-[#737373]">{orders.length} total orders</span>
           </div>
 
           <div className="space-y-3">
             {orders.map((order) => {
-              const orderNet = NETWORKS[order.network || currentNetwork] || netConfig;
+              const orderNet = NETWORKS[order.network || currentNetwork];
               const displayCrypto = order.cryptoAmount !== undefined ? order.cryptoAmount : order.amountXrp;
               const displaySymbol = order.cryptoSymbol || orderNet.currency;
 
@@ -246,7 +191,7 @@ export default function MerchantView({ orders, setOrders, merchantWallet, setMer
                         <span className="text-sm font-bold text-[#171717]">{order.itemTitle}</span>
                         <span className="font-mono text-xs text-[#737373]">({order.id})</span>
                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${orderNet.badgeColor}`}>
-                          {orderNet.name}
+                          Demo &bull; {orderNet.name}
                         </span>
                       </div>
                       <div className="text-xs text-[#737373] mt-0.5">
@@ -301,34 +246,20 @@ export default function MerchantView({ orders, setOrders, merchantWallet, setMer
                             className="text-xs font-semibold text-[#7006B7] bg-[#F3E8FF] hover:bg-[#DDD6FE] px-3 py-1.5 rounded-lg border border-[#DDD6FE] flex items-center gap-1.5 transition-all"
                           >
                             <QrCode className="w-4 h-4" />
-                            Step 2: Link Tamper Seal
+                            Add sample seal label (not provisioned)
                           </button>
                         )}
                       </div>
                     ) : (
                       <div className="flex items-center gap-2 text-xs text-[#10B981] font-semibold">
                         <ShieldCheck className="w-4 h-4" />
-                        Seal Linked: <span className="font-mono text-[#171717]">{order.sealSerial}</span>
+                        Sample seal label only: <span className="font-mono text-[#171717]">{order.sealSerial}</span>
                       </div>
                     )}
 
-                    {/* Copy Link to WhatsApp */}
-                    <button
-                      onClick={() => copyCheckoutLink(order.id)}
-                      className="text-xs font-semibold text-[#171717] bg-[#F5F5F5] hover:bg-[#E5E5E5] px-3 py-1.5 rounded-lg border border-[#E5E5E5] flex items-center gap-1.5 transition-all ml-auto"
-                    >
-                      {copiedId === order.id ? (
-                        <>
-                          <Check className="w-3.5 h-3.5 text-[#10B981]" />
-                          Link Copied!
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3.5 h-3.5" />
-                          Copy Link for Buyer
-                        </>
-                      )}
-                    </button>
+                    <span className="ml-auto text-xs text-amber-800">
+                      Shareable buyer checkout is not implemented.
+                    </span>
                   </div>
 
                   {order.escrowTxHash && (

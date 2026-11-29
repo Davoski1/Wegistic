@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { ArrowDownUp, Building2, CheckCircle2, ArrowUpRight, ArrowDownLeft, ShieldCheck, Zap, RefreshCw, ExternalLink } from 'lucide-react';
-import { NETWORKS } from '../config/networks';
+import { CheckCircle2, ArrowUpRight, ArrowDownLeft, ShieldCheck, Zap, RefreshCw } from 'lucide-react';
+import { MVP_NETWORK, NETWORKS } from '../config/networks';
 
 const NIGERIAN_BANKS = [
   'Moniepoint MFB',
@@ -23,8 +23,7 @@ const INITIAL_RAMP_TXS = [
     bankName: 'Moniepoint MFB',
     accountMask: '**** 4912',
     accountName: 'Ibrahim S. Logistics',
-    status: 'COMPLETED',
-    txHash: '4kL8wP1mN9qR2eW3zA4bC5dE6fG7hI8jK9mL0nO1pQ2r',
+    status: 'SIMULATED (DEMO)',
     timestamp: '15 mins ago',
   },
   {
@@ -36,8 +35,7 @@ const INITIAL_RAMP_TXS = [
     bankName: 'GTBank',
     accountMask: '**** 8831',
     accountName: 'Lagos Merchant Hub',
-    status: 'COMPLETED',
-    txHash: '7vW9xY1zA3bC5dE7fG9hI1jK3mL5nO7pQ9rS1tU3vW5',
+    status: 'SIMULATED (DEMO)',
     timestamp: '2 hours ago',
   },
   {
@@ -49,13 +47,12 @@ const INITIAL_RAMP_TXS = [
     bankName: 'Kuda Bank',
     accountMask: '**** 1024',
     accountName: 'KicksLagos Hub',
-    status: 'COMPLETED',
-    txHash: '9E4A1B54F20E648937D1A25B741E0947B89C942D8E',
+    status: 'SIMULATED (DEMO)',
     timestamp: 'Yesterday',
   },
 ];
 
-export default function RampView({ currentNetwork = 'solana', merchantWallet }) {
+export default function RampView({ currentNetwork = MVP_NETWORK }) {
   const [mode, setMode] = useState('offramp'); // 'offramp' (crypto -> fiat) or 'onramp' (fiat -> crypto)
   const [selectedAsset, setSelectedAsset] = useState(currentNetwork === 'xrpl' ? 'xrpl' : 'solana');
   const [amountInput, setAmountInput] = useState('');
@@ -66,14 +63,14 @@ export default function RampView({ currentNetwork = 'solana', merchantWallet }) 
   const [successReceipt, setSuccessReceipt] = useState(null);
   const [txs, setTxs] = useState(INITIAL_RAMP_TXS);
 
-  const activeNet = NETWORKS[selectedAsset] || NETWORKS.solana;
+  const activeNet = NETWORKS[selectedAsset];
   const rate = activeNet.fiatRate;
 
   // Auto-fill account name when 10 digits are typed
   const handleAccountNumberChange = (val) => {
     setAccountNumber(val);
     if (val.length === 10) {
-      setAccountName('Verified: ' + (merchantWallet ? 'Lagos Merchant Hub' : 'Adewale Ibrahim'));
+      setAccountName('Demo placeholder — not verified');
     } else {
       setAccountName('');
     }
@@ -104,8 +101,6 @@ export default function RampView({ currentNetwork = 'solana', merchantWallet }) 
       const numInput = parseFloat(amountInput);
       const cryptoVal = isOfframp ? numInput : (numInput / rate);
       const fiatVal = isOfframp ? (numInput * rate) : numInput;
-      const fakeTxHash = Array.from({ length: 44 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
-
       const newReceipt = {
         id: `RAMP-${Math.floor(1000 + Math.random() * 9000)}`,
         type: isOfframp ? 'OFF_RAMP' : 'ON_RAMP',
@@ -115,10 +110,9 @@ export default function RampView({ currentNetwork = 'solana', merchantWallet }) 
         bankName: isOfframp ? bankName : 'YellowCard / Providus Gateway',
         accountMask: isOfframp ? `**** ${accountNumber.slice(-4) || '7102'}` : 'Virtual NGN Account',
         accountName: accountName || 'Verified Account',
-        status: 'COMPLETED',
-        txHash: fakeTxHash,
+        status: 'SIMULATED (DEMO)',
         timestamp: 'Just now',
-        sessionRef: `NIBSS-REV-${Math.floor(10000000 + Math.random() * 90000000)}`,
+        demoReference: `DEMO-${Math.floor(10000000 + Math.random() * 90000000)}`,
       };
 
       setTxs([newReceipt, ...txs]);
@@ -137,24 +131,24 @@ export default function RampView({ currentNetwork = 'solana', merchantWallet }) 
           <div>
             <div className="flex items-center gap-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#7006B7] bg-[#F3E8FF] px-2.5 py-1 rounded-full border border-[#DDD6FE]">
-                Fiat Gateway
+                Demo only
               </span>
-              <span className="text-[11px] font-semibold text-[#10B981] bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                Live African Rails &bull; NIBSS Instant
+              <span className="text-[11px] font-semibold text-amber-900 bg-amber-100 px-2 py-0.5 rounded-full border border-amber-300">
+                Simulated flow only &bull; no bank connected
               </span>
             </div>
-            <h1 className="text-2xl font-bold text-[#171717] mt-2">Naira (NGN) On/Off-Ramp Portal</h1>
+            <h1 className="text-2xl font-bold text-[#171717] mt-2">Illustrative fiat-ramp screen</h1>
             <p className="text-sm text-[#737373] mt-1 max-w-xl">
-              Convert crypto settlements directly into Nigerian Naira across all commercial banks and mobile money, or fund your escrow wallet with instant local bank transfers.
+              Rates, account checks, and transfer receipts are simulated. No bank, payment partner, wallet, or fiat rail is connected.
             </p>
           </div>
 
           <div className="bg-white border border-[#DDD6FE] p-3 rounded-xl shadow-sm text-right min-w-[220px]">
-            <span className="text-[11px] font-semibold text-[#737373] block">Live Exchange Rate</span>
+            <span className="text-[11px] font-semibold text-[#737373] block">Illustrative conversion</span>
             <div className="text-sm font-bold text-[#7006B7]">
-              1 {activeNet.currency} = ₦{rate.toLocaleString()} NGN
+              Indicative only: 1 {activeNet.currency} = ₦{rate.toLocaleString()} NGN
             </div>
-            <span className="text-[10px] text-[#10B981] font-semibold">&bull; 0.5% Liquidity Take-Rate</span>
+            <span className="text-[10px] text-amber-800 font-semibold">&bull; No real take-rate</span>
           </div>
         </div>
       </div>
@@ -196,25 +190,27 @@ export default function RampView({ currentNetwork = 'solana', merchantWallet }) 
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
+                disabled={!NETWORKS.solana.enabled}
                 onClick={() => setSelectedAsset('solana')}
-                className={`p-2.5 rounded-lg border text-xs font-bold flex items-center justify-center gap-2 transition-all ${
+                className={`p-2.5 rounded-lg border text-xs font-bold flex items-center justify-center gap-2 transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
                   selectedAsset === 'solana'
                     ? 'border-[#14F195] bg-[#14F195]/10 text-[#0FB670]'
                     : 'border-[#E5E5E5] text-[#737373] hover:border-[#171717]'
                 }`}
               >
-                🟣 Solana (SOL)
+                🟣 Solana (demo only)
               </button>
               <button
                 type="button"
+                disabled
                 onClick={() => setSelectedAsset('xrpl')}
-                className={`p-2.5 rounded-lg border text-xs font-bold flex items-center justify-center gap-2 transition-all ${
+                className={`p-2.5 rounded-lg border text-xs font-bold flex items-center justify-center gap-2 transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
                   selectedAsset === 'xrpl'
                     ? 'border-[#7006B7] bg-[#F3E8FF] text-[#7006B7]'
                     : 'border-[#E5E5E5] text-[#737373] hover:border-[#171717]'
                 }`}
               >
-                🔷 XRP Ledger (XRP)
+                🔷 XRPL (non-MVP)
               </button>
             </div>
           </div>
@@ -287,8 +283,8 @@ export default function RampView({ currentNetwork = 'solana', merchantWallet }) 
                     required
                   />
                   {accountName && (
-                    <span className="text-[11px] text-[#10B981] font-semibold block mt-1">
-                      ✓ {accountName}
+                    <span className="text-[11px] text-amber-800 font-semibold block mt-1">
+                          {accountName}
                     </span>
                   )}
                 </div>
@@ -311,17 +307,17 @@ export default function RampView({ currentNetwork = 'solana', merchantWallet }) 
               {isProcessing ? (
                 <span className="flex items-center gap-2 animate-pulse">
                   <RefreshCw className="w-4 h-4 animate-spin" />
-                  Routing via NIBSS Settlement...
+                  Running local demo...
                 </span>
               ) : mode === 'offramp' ? (
                 <>
                   <Zap className="w-4 h-4" />
-                  Instant Withdraw to Bank (Off-Ramp)
+                  Simulate off-ramp (demo only)
                 </>
               ) : (
                 <>
                   <Zap className="w-4 h-4" />
-                  Pay with Bank Transfer (On-Ramp)
+                  Simulate on-ramp (demo only)
                 </>
               )}
             </button>
@@ -332,15 +328,15 @@ export default function RampView({ currentNetwork = 'solana', merchantWallet }) 
             <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-xs space-y-2 animate-fade-in">
               <div className="flex items-center gap-1.5 text-emerald-800 font-bold">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                {successReceipt.type === 'OFF_RAMP' ? 'Funds Dispatched to Bank!' : 'Crypto Deposited to Wallet!'}
+                Demo preview only — no funds were transferred
               </div>
               <div className="flex justify-between text-[#737373]">
-                <span>Settled Amount:</span>
+                <span>Illustrative amount:</span>
                 <span className="font-bold text-[#171717]">₦{successReceipt.fiatAmount.toLocaleString()}</span>
               </div>
               <div className="flex justify-between text-[#737373]">
-                <span>NIBSS Reference:</span>
-                <span className="font-mono text-[11px] text-[#171717]">{successReceipt.sessionRef}</span>
+                <span>Demo reference:</span>
+                <span className="font-mono text-[11px] text-[#171717]">{successReceipt.demoReference}</span>
               </div>
             </div>
           )}
@@ -374,7 +370,7 @@ export default function RampView({ currentNetwork = 'solana', merchantWallet }) 
                         <span className="font-mono text-xs text-[#737373]">({tx.id})</span>
                       </div>
                       <div className="text-xs text-[#737373]">
-                        {tx.bankName} &bull; {tx.accountMask} ({tx.accountName})
+                          Sample data &bull; no account or transfer verification
                       </div>
                     </div>
                   </div>
@@ -390,16 +386,7 @@ export default function RampView({ currentNetwork = 'solana', merchantWallet }) 
                 </div>
 
                 <div className="flex justify-between items-center pt-2 border-t border-[#E5E5E5] text-[11px] text-[#737373]">
-                  <span>{tx.timestamp} &bull; Status: <strong className="text-emerald-700">{tx.status}</strong></span>
-                  <a
-                    href={`https://explorer.solana.com/tx/${tx.txHash}?cluster=devnet`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-mono text-[#7006B7] hover:underline flex items-center gap-1"
-                  >
-                    Hash: {tx.txHash.substring(0, 12)}...
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
+                  <span>{tx.timestamp} &bull; Status: <strong className="text-amber-800">{tx.status}</strong></span>
                 </div>
               </div>
             ))}
@@ -409,9 +396,9 @@ export default function RampView({ currentNetwork = 'solana', merchantWallet }) 
           <div className="bg-[#FAF7FF] border border-[#DDD6FE] rounded-xl p-4 text-xs text-[#737373] flex flex-col sm:flex-row justify-between items-center gap-3">
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[#7006B7]" />
-              <span>Integrated with African Liquidity Partners: <strong>YellowCard &bull; Kotani Pay &bull; NIBSS Instant</strong></span>
+              <span>Payment integrations: <strong>not configured</strong></span>
             </div>
-            <span className="text-[11px] text-[#7006B7] font-semibold">Zero-Charge Bank Transfers</span>
+            <span className="text-[11px] text-amber-800 font-semibold">No real transfers</span>
           </div>
 
         </div>

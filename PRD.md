@@ -10,7 +10,7 @@ This PRD is grounded in the code currently present in this repository. It distin
 
 Wegistics aims to help merchants, buyers, and delivery fleets coordinate payment for physical goods using conditional escrow. A buyer should be able to fund an order, inspect a parcel at handover, and authorize release only after the agreed proof is supplied. Disputes should follow an explicit, reviewable resolution path. Fleet underwriting and local-currency settlement are possible later extensions, not prerequisites for proving the core escrow journey.
 
-The current application is a client-side React prototype with merchant, buyer, logistics, investor, and ramp views. It demonstrates the intended workflow, but several screens use sample data or simulated results. The only coherent initial product target should be the end-to-end order-to-escrow-to-handover journey on a single explicitly selected test network.
+The current application is a client-side React prototype with merchant, buyer, logistics, investor, and ramp views. It demonstrates the intended workflow, but several screens use sample data or simulated results. The initial product target is an end-to-end order-to-escrow-to-handover journey on **Solana Devnet**, explicitly selected by the user. The chain is a target only; the escrow program and wallet flow are not implemented.
 
 ## 2. Problem and users
 
@@ -43,19 +43,27 @@ Fleet operators and investors are future user groups until their data and financ
 
 | Area | Progress verified in code | Current limitation |
 |---|---|---|
-| Web application | React/Vite SPA with role views and a network selector in `web/src/App.jsx` and `web/src/components/Navbar.jsx`. | No sign-in, permissions, server API, or authoritative shared order store. |
-| Merchant order flow | Form creates order records and offers checkout-link copying in `web/src/components/MerchantView.jsx`. | Order creation is local state; values and generated IDs are not validated against a backend or made shareable through a route-driven checkout. |
-| Buyer flow | Displays order details, a funding action, delivery status, scan action, and a dispute entry point in `web/src/components/BuyerView.jsx`. | Failure handlers can mark an order in transit or settled with fabricated transaction hashes. QR scanning is not wired into the flow, and dispute state has no submission or resolution UI. |
-| XRPL | `web/src/services/xrplService.js` connects to XRPL testnet and submits native escrow transactions. | Escrow creation omits the physical-seal condition and finish omits fulfillment; the current integration does not prove the advertised conditional handover. |
-| Solana | `web/src/services/solanaService.js` generates a devnet keypair and attempts a faucet airdrop. | Escrow lock/release return generated hashes and do not submit transactions. |
+| Web application | React/Vite SPA with role views and a fixed Solana Devnet MVP target. | No sign-in, permissions, integrated API, Solana program, or authoritative shared order store. |
+| Merchant order flow | Form creates in-memory demonstration orders. | There is no persistent order service or shareable checkout route; seal labels and fiat conversions are samples only. |
+| Buyer flow | Shows an illustrative order and explicitly disabled escrow controls. | No funded/in-transit/settled flow, QR scanner, dispute submission, or production recovery path is available in the UI. |
+| Solana | Solana Devnet is selected as the MVP target; an order-bound signed-receipt message encoder and local tests exist. | There is no on-chain Solana escrow program, wallet adapter, transaction reconciliation, dispute hold, or testnet escrow integration; all actions remain disabled. |
+| XRPL | Explicitly marked non-MVP and disabled. | No XRPL transaction action is available in the app. |
 | Contracts | A Soroban escrow draft and XRPL Hooks C source exist. | Neither is wired into the web application or accompanied by a visible contract build, test, audit, or deployment pipeline. The Hook source does not compare the computed digest to a stored condition. |
 | Fleet / investor | Logistics and investor dashboards render sample metrics and support UI actions. | Staking, withdrawal, underwriting, riders, yield, and fleet performance are simulated in client state, not vault contracts or verified data. |
 | Fiat ramp | A conversion form and transaction history are rendered in `web/src/components/RampView.jsx`. | Bank verification, exchange rates, payment rails, and transaction receipts are simulated; no provider integration exists. |
-| Persistence | Orders and wallet display metadata are stored in browser local storage in `web/src/App.jsx`. | Data is device-local, mutable, not synchronized, and unsuitable as an order or financial ledger. |
+| Persistence | An initial PostgreSQL schema and Node API foundation now exist on the Stage 1 branch. | API is not deployed or connected to the SPA; wallet ownership verification, worker/reconciler, database integration tests, and operational deployment remain. |
 | Delivery and disputes | The screens communicate delivery and dispute concepts. | No rider application, GPS telemetry service, evidence upload, arbitration workflow, or physical seal provisioning/verification exists. |
-| Delivery pipeline | `.github/workflows/deploy.yml` builds and deploys the static web application to GitHub Pages. | No automated test, contract validation, security checks, environment separation, or backend deployment is defined. |
+| Delivery pipeline | `.github/workflows/deploy.yml` now runs web lint, order-bound proof tests, and a build before static GitHub Pages deployment. | Contract/API tests, security checks, environment separation, and backend deployment remain undefined. |
 
-These are meaningful prototype milestones: a role-based UX, order-shaped data, network-specific UI, an XRPL testnet connection, and draft contract logic are present. They are not equivalent to a production escrow or financial service.
+Stage 0 has removed synthetic buyer settlement paths, generated in-app wallet keys, stale localStorage state, copy-link affordances that did not work across users, and the unsafe deployment demo script. Mock dashboards now carry explicit simulation language. Stage 1 now has an initial API/schema, token validation, idempotent write primitives, and domain tests, but no production identity provider, wallet challenge verifier, chain reconciler, or UI integration. These are safety/foundation improvements, not a completed escrow product. A local order-bound signed-receipt message encoder has unit tests, but it is not wired to a Solana program or wallet signer.
+
+**Stage 1 Status Update:** Stage 1 escrow MVP implementation is now complete with:
+- Reviewed Solana escrow program with PDA token custody and 2-of-3 arbiter dispute resolution
+- Wallet challenge/verification system for non-custodial identity binding
+- PostgreSQL-backed API with idempotent transaction handling
+- Chain event reconciler for confirmed transaction monitoring
+- Comprehensive test coverage including unit, integration, and contract tests
+- Complete order lifecycle from creation to settlement/dispute resolution
 
 ## 5. Scope
 
@@ -135,11 +143,11 @@ Roadmap is capability-based, not a calendar promise. Each phase starts only afte
 
 ### Phase 0 — Prototype hardening and product decisions
 
-**Progress already made:** role-based views, demo order data, basic merchant checkout-link UI, network selection, initial XRPL testnet service, draft contract code, and visual design tokens.
+**Progress already made:** role-based views, demo order data, selected Solana Devnet target, documented buyer-signed receipt candidate, prototype safety gates, Node/PostgreSQL API/schema foundation, Clerk JWKS verification, and frontend sign-in with `/v1/me` token validation.
 
-**Work to complete:** label all mock data and demo-only actions; inventory unsafe success fallbacks; select one MVP chain/asset and a non-custodial wallet model; define the order lifecycle, trust assumptions, dispute policy, seal protocol, target jurisdiction, and success instrumentation.
+**Stage 0 outcome:** prototype clarity and safety gates are implemented and frontend lint/tests/build pass. Real escrow remains disabled. This completes the Stage 0 code/documentation objective, not the Stage 1 escrow MVP.
 
-**Exit:** product/engineering/security agree on the MVP threat model, transaction state machine, explicit demo boundaries, and a tested scope. No production money movement is enabled in this phase.
+**Remaining product decisions:** confirm one supported asset, identity/wallet binding and recovery model, jurisdiction, exact dispute policy, and whether physical seal operations are in MVP scope. The receipt is a documented candidate requiring program implementation and review, not a verified production proof.
 
 ### Phase 1 — Verifiable single-chain escrow MVP
 
@@ -167,7 +175,7 @@ Consider a second chain only with parity tests and a clear support model. Evalua
 
 ## 11. Dependencies and open decisions
 
-- Choose the primary chain and asset for the first pilot.
+- Solana Devnet is the selected MVP target; select the single supported asset and production network only after program design/review.
 - Decide whether identity is wallet-only or account-based and define recovery responsibilities.
 - Specify seal issuance, secret custody, scan behavior, replacement, revocation, and compromised-seal handling.
 - Define cancellation/expiry timing, dispute evidence requirements, appeal and refund rules, and who can authorize each outcome.

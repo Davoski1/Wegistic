@@ -1,17 +1,16 @@
 import React from 'react';
-import { ShieldCheck, ArrowRight, ExternalLink } from 'lucide-react';
 import { NETWORKS } from '../config/networks';
 
-export default function Navbar({ activeRole, setActiveRole, currentNetwork, setCurrentNetwork }) {
+export default function Navbar({ activeRole, setActiveRole, currentNetwork }) {
   const roles = [
     { id: 'merchant', label: '1. Merchant' },
     { id: 'buyer', label: '2. Buyer' },
-    { id: 'logistics', label: '3. Logistics Fleet' },
-    { id: 'investor', label: '4. Investor (DePIN Yield)' },
-    { id: 'ramp', label: '5. Bank Off-Ramp (₦)' },
+    { id: 'logistics', label: '3. Logistics (Demo)' },
+    { id: 'investor', label: '4. Investor (Demo)' },
+    { id: 'ramp', label: '5. Fiat Ramp (Demo)' },
   ];
 
-  const netConfig = NETWORKS[currentNetwork] || NETWORKS.solana;
+  const netConfig = NETWORKS[currentNetwork];
 
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-[#E5E5E5]">
@@ -27,29 +26,21 @@ export default function Navbar({ activeRole, setActiveRole, currentNetwork, setC
           </span>
           <span className={`hidden lg:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${netConfig.badgeColor}`}>
             <span className="w-1.5 h-1.5 rounded-full bg-current" />
-            {netConfig.name} &bull; DePIN RWA
+            {netConfig.name} &bull; prototype
           </span>
         </div>
 
-        {/* Network Switcher & Role Navigation Pills */}
+        {/* MVP target is fixed until a second network has a verified adapter. */}
         <div className="flex items-center gap-3">
-          
-          {/* Multi-Network Switcher */}
           <div className="flex items-center bg-[#F5F5F5] rounded-lg border border-[#E5E5E5] p-1">
             <label className="text-[10px] uppercase font-bold text-[#737373] px-2 hidden sm:inline">
-              Network
+              MVP target
             </label>
-            <select
-              value={currentNetwork}
-              onChange={(e) => setCurrentNetwork(e.target.value)}
-              className="bg-white border border-[#DDD6FE] text-xs font-bold text-[#171717] rounded-md px-2 py-1 focus:outline-none cursor-pointer shadow-sm"
-            >
-              <option value="solana">🟣 Solana Devnet (SOL)</option>
-              <option value="xrpl">🔷 XRP Ledger (XRP)</option>
-            </select>
+            <span className="bg-white border border-[#DDD6FE] text-xs font-bold text-[#171717] rounded-md px-2 py-1">
+              {netConfig.name}
+            </span>
           </div>
 
-          {/* Role Navigation Pills */}
           <div className="flex items-center bg-[#F5F5F5] p-1 rounded-lg border border-[#E5E5E5] overflow-x-auto">
             {roles.map((r) => {
               const isActive = activeRole === r.id;

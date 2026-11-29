@@ -1,4 +1,6 @@
 #![no_std]
+// Experimental draft only: this Soroban contract is not the selected MVP chain,
+// is not wired into the application, and has not been tested or security reviewed.
 use soroban_sdk::{contract, contractimpl, contracttype, token, Address, BytesN, Env, Symbol, Vec};
 
 #[contracttype]

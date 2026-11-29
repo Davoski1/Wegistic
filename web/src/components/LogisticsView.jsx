@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { Layers, ShieldCheck, TrendingUp, Users, ArrowUpRight, Zap, RefreshCw } from 'lucide-react';
-import { NETWORKS } from '../config/networks';
+import { Layers, TrendingUp, Users, RefreshCw } from 'lucide-react';
+import { MVP_NETWORK, NETWORKS } from '../config/networks';
 
-export default function LogisticsView({ vault, setVault, orders, currentNetwork = 'solana' }) {
+export default function LogisticsView({ vault, setVault, orders, currentNetwork = MVP_NETWORK }) {
   const [stakeAmount, setStakeAmount] = useState('');
   const [isStaking, setIsStaking] = useState(false);
 
-  const netConfig = NETWORKS[currentNetwork] || NETWORKS.solana;
+  const netConfig = NETWORKS[currentNetwork];
   const isSol = currentNetwork === 'solana';
   const currency = netConfig.currency;
 
@@ -41,21 +41,21 @@ export default function LogisticsView({ vault, setVault, orders, currentNetwork 
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#7006B7] bg-[#F3E8FF] px-2.5 py-1 rounded-full border border-[#DDD6FE]">
-                DePIN Infrastructure
+              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-900 bg-amber-100 px-2.5 py-1 rounded-full border border-amber-300">
+                Demonstration only
               </span>
               <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${netConfig.badgeColor}`}>
                 Active: {netConfig.name}
               </span>
             </div>
-            <h1 className="text-2xl font-bold text-[#171717] mt-2">Logistics Liquidity Underwriting Vaults</h1>
+            <h1 className="text-2xl font-bold text-[#171717] mt-2">Illustrative logistics dashboard</h1>
             <p className="text-sm text-[#737373] mt-1 max-w-xl">
-              Logistics fleets and capital providers stake {currency} to collateralize goods in transit. Capital cycles multiple times daily, earning protocol yield while eliminating merchant theft risk.
+              All values and actions below are simulated locally. No assets are staked, no riders are tracked, and no insurance or yield is provided.
             </p>
           </div>
           <div className="text-right">
-            <span className="text-xs text-[#737373]">Current DePIN APY</span>
-            <div className="text-xl font-bold text-[#10B981] font-mono">18.4% APY</div>
+            <span className="text-xs text-[#737373]">Illustrative figure only</span>
+            <div className="text-xl font-bold text-amber-800 font-mono">Not an offer</div>
           </div>
         </div>
       </div>
@@ -96,7 +96,7 @@ export default function LogisticsView({ vault, setVault, orders, currentNetwork 
             <Users className="w-4 h-4 text-[#171717]" />
           </div>
           <div className="text-2xl font-bold text-[#171717]">{vault.activeRidersCount} Riders</div>
-          <div className="text-[11px] text-[#737373] mt-1">GPS Telemetry Streaming</div>
+          <div className="text-[11px] text-[#737373] mt-1">Sample count; no GPS connected</div>
         </div>
 
       </div>
@@ -105,9 +105,9 @@ export default function LogisticsView({ vault, setVault, orders, currentNetwork 
         
         {/* Stake Capital Form */}
         <div className="lg:col-span-1 bg-[#F5F5F5] border border-[#E5E5E5] rounded-xl p-6 h-fit">
-          <h2 className="text-base font-bold text-[#171717] mb-2">Stake Fleet Liquidity</h2>
+          <h2 className="text-base font-bold text-[#171717] mb-2">Simulate a demo balance change</h2>
           <p className="text-xs text-[#737373] mb-4">
-            Deposit working capital into the Tier-1 underwriting pool to back your riders and earn automated transaction fees.
+            This local interaction changes sample numbers only; no wallet or underwriting pool is connected.
           </p>
 
           <form onSubmit={handleStake} className="space-y-4">
@@ -140,7 +140,7 @@ export default function LogisticsView({ vault, setVault, orders, currentNetwork 
               disabled={isStaking}
               className="w-full bg-[#7006B7] hover:bg-[#8F0CD1] text-white py-2.5 rounded-lg text-sm font-semibold transition-all shadow-md flex items-center justify-center gap-2"
             >
-              {isStaking ? `Staking to ${netConfig.name}...` : `Stake ${currency} into Vault`}
+              {isStaking ? 'Running local demo...' : `Simulate ${currency} deposit (demo only)`}
             </button>
           </form>
         </div>
@@ -150,7 +150,7 @@ export default function LogisticsView({ vault, setVault, orders, currentNetwork 
           <div className="flex justify-between items-center">
             <h2 className="text-base font-bold text-[#171717]">Live Underwritten Shipments in Transit</h2>
             <span className="text-xs text-[#737373]">
-              {isSol ? 'Autonomous Solana Streaming Payouts' : 'Autonomous XRPL Payment Channels'}
+              {isSol ? 'Solana target (demo only)' : 'Non-MVP network (disabled)'}
             </span>
           </div>
 
